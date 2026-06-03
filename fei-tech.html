@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>燃气应急接龙系统 · 着火终报设备修复版</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #f0f4f8; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; padding: 16px 12px 40px; color: #1e2a3e; }
+        .container { max-width: 750px; margin: 0 auto; }
+        .card { background: white; border-radius: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; overflow: hidden; }
+        .card-header { background: #1e3a5f; color: white; padding: 14px 20px; font-weight: 600; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
+        .card-body { padding: 20px; }
+        .tips { background: #eef2ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 12px; margin-bottom: 20px; font-size: 0.9rem; line-height: 1.4; }
+        .option-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; font-size: 0.9rem; }
+        .option-item input[type="checkbox"], .option-item input[type="radio"] { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; accent-color: #2563eb; }
+        .option-item label, .option-item span { flex: 1; word-break: break-word; white-space: normal; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 16px; font-family: inherit; font-size: 0.9rem; background: #fafcff; margin-top: 5px; }
+        textarea { resize: vertical; }
+        button { background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 40px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.2s; margin-top: 8px; }
+        button.secondary { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; }
+        button.danger { background: #ef4444; }
+        button.small { padding: 6px 12px; font-size: 0.8rem; }
+        .flex-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .report-preview { background: #f8fafc; border-radius: 20px; border: 1px solid #e2e8f0; padding: 12px; font-family: monospace; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; margin-top: 12px; }
+        .nav-buttons { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+        .scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 12px; margin-bottom: 20px; }
+        .scene-btn { background: #eef2ff; border: 1px solid #cbd5e1; padding: 10px; border-radius: 40px; text-align: center; cursor: pointer; transition: all 0.2s; font-weight: 500; font-size: 0.85rem; }
+        .scene-btn.selected { background: #2563eb; color: white; border-color: #2563eb; }
+        .dynamic-option-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+        .dynamic-option-row input, .dynamic-option-row select { flex: 1; min-width: 80px; margin-top: 0; }
+        footer { text-align: center; font-size: 0.7rem; color: #64748b; margin-top: 32px; }
+        .sub-option { margin-left: 20px; margin-top: 8px; padding: 10px; background: #f9fafb; border-radius: 12px; border: 1px solid #e5e7eb; }
+        .device-card { border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 12px; background: #fcfdfe; }
+        .device-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; color: #1e3a5f; }
+        .final-inline-input { display: inline-block; vertical-align: middle; padding: 2px 6px; font-size: 0.9rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #fafcff; line-height: 1.4; min-width: 60px; margin: 0 2px; }
+        .final-inline-input.wide { min-width: 120px; }
+        .indent-sub { margin-left: 24px; border-left: 2px solid #e2e8f0; padding-left: 12px; }
+        .device-option-row { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px; font-size: 0.85rem; }
+        .device-option-row input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; accent-color: #2563eb; }
+        .device-inline-input { display: inline-block; padding: 3px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; background: #fafcff; min-width: 80px; margin: 0 3px; }
+        .device-inline-select { display: inline-block; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; background: #fafcff; margin: 0 3px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="card-header">📋 基础文本（自动保留“一事”前的内容）</div>
+        <div class="card-body">
+            <textarea id="baseText" rows="6" placeholder="请粘贴已有的初报或续报全文。系统自动保留截止到“一事”及前面的全部内容。"></textarea>
+            <button id="fillExampleBtn" class="secondary" type="button">📋 填充示例首次续报</button>
+            <div class="tips" style="margin-top:12px;">💡 提示：生成的文本在“一事”后另起一段，并将“续报”改为“终报”。（仅最后一页自动替换）</div>
+        </div>
+    </div>
+
+    <div id="scenePage" class="card">
+        <div class="card-header">🏠 1. 选择应急场景</div>
+        <div class="card-body">
+            <div class="scene-grid" id="sceneGrid"></div>
+            <button id="confirmSceneBtn" type="button">确认场景并开始流程</button>
+        </div>
+    </div>
+
+    <div id="dynamicFlowContainer"></div>
+    <footer>每页可生成回复文本并复制，也可清空本页重置。</footer>
+</div>
+
+<script>
+(function() {
+    const scenes = [
+        "户内漏气/有味", "楼道内有燃气味", "装修砸坏管线", "灶具炸裂",
+        "户内着火/爆炸", "单户无气", "多户无气（误关分段、切断阀切断）",
+        "多户无气（水堵）", "其他场景"
+    ];
+    let currentScene = "户内漏气/有味";
+    let flowPages = [];
+    let pageCounter = 0;
+    const PAGE_TYPES = {
+        COMMAND: "command", CONTACT: "contact", SITE_CHECK: "siteCheck",
+        REPAIR: "repair", PRESSURE: "pressure",
+        MULTI_REASON: "multiReason", RESTORE: "restore", FINAL_REPORT: "finalReport",
+        DECO_SITE_CHECK: "decoSiteCheck", DECO_DISPOSE: "decoDispose", DECO_FINAL: "decoFinal",
+        FIRE_CONTACT: "fireContact", FIRE_SITE_CHECK: "fireSiteCheck",
+        FIRE_DISPOSE: "fireDispose", FIRE_FINAL: "fireFinal",
+        SMELL_SOURCE_DETECT: "smellSourceDetect"
+    };
+
+    function isFinalPageType(type) {
+        return type === PAGE_TYPES.FINAL_REPORT || type === PAGE_TYPES.DECO_FINAL || type === PAGE_TYPES.FIRE_FINAL;
+    }
+
+    function getCurrentTimeStr() { const now = new Date(); return `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`; }
+    function getProcessedBaseText() {
+        let raw = document.getElementById('baseText').value.trim();
+        if (!raw) return "";
+        const idx = raw.indexOf('一事');
+        return idx !== -1 ? raw.substring(0, idx + 2) : raw;
+    }
+    function generateFinalReply(pageType, actionText, isFinal = false) {
+        let base = getProcessedBaseText();
+        if (!base) { alert("请先在顶部粘贴基础文本（需包含“一事”）"); return null; }
+        const nowStr = getCurrentTimeStr();
+        let prefix = pageType === PAGE_TYPES.COMMAND ? "成立指挥组。" : "";
+        let result = base + "\n" + nowStr + " " + prefix + actionText;
+        if (isFinal) result = result.replace(/续报/g, "终报");
+        return result;
+    }
+    function copyToClipboard(text) {
+        if (!text) return;
+        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        else fallbackCopy(text);
+        showToast("已复制");
+    }
+    function fallbackCopy(text) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+    function showToast(msg) { let toast = document.getElementById('toastMsg'); if (!toast) { toast = document.createElement('div'); toast.id = 'toastMsg'; toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1e293b;color:white;padding:6px 20px;border-radius:40px;font-size:0.8rem;z-index:9999;opacity:0;transition:0.2s'; document.body.appendChild(toast); } toast.innerText = msg; toast.style.opacity = '1'; setTimeout(() => toast.style.opacity = '0', 1500); }
+
+    document.getElementById('fillExampleBtn').onclick = () => {
+        document.getElementById('baseText').value = "续报： 2026年2月13日  9:54:48 ，任务单号：FA1923758787 ，96777接报,通州区台湖镇锦绣新苑七号院4号楼3单元1410,用户把分段阀门关闭，导致楼上用户均无法用气，要求尽快上门解决一事，刘轩宇车组已于9：57分赶往现场，电话：15313616237。";
+        showToast("已填充示例首次续报");
+    };
+
+    function addPage(type, afterIndex = null) { const newId = ++pageCounter; const pageDef = { type, instanceId: newId }; if (afterIndex !== null) flowPages.splice(afterIndex + 1, 0, pageDef); else flowPages.push(pageDef); refreshFlowDisplay(); }
+    function refreshFlowDisplay() {
+        const container = document.getElementById('dynamicFlowContainer'); container.innerHTML = '';
+        flowPages.forEach((page, idx) => { const pageElem = createPageElement(page); container.appendChild(pageElem); bindPageEvents(page, idx); });
+        flowPages.forEach((page, idx) => {
+            const pageDiv = document.getElementById(`page_${page.instanceId}`); if (!pageDiv) return;
+            const navDiv = document.createElement('div'); navDiv.className = 'card-body'; navDiv.style.paddingTop = '0';
+            navDiv.innerHTML = `<div class="nav-buttons">${idx > 0 ? '<button class="prevBtn secondary">⬅️ 上一页</button>' : ''}${canAddSameType(page.type) ? '<button class="addSameBtn secondary">➕ 增加当前类型页（最多10页）</button>' : ''}<button class="nextBtn secondary">➡️ 下一页</button></div>`;
+            pageDiv.appendChild(navDiv);
+            navDiv.querySelector('.prevBtn')?.addEventListener('click', () => idx > 0 && document.getElementById(`page_${flowPages[idx-1].instanceId}`)?.scrollIntoView({ behavior: 'smooth' }));
+            navDiv.querySelector('.nextBtn')?.addEventListener('click', () => idx < flowPages.length - 1 ? document.getElementById(`page_${flowPages[idx+1].instanceId}`)?.scrollIntoView({ behavior: 'smooth' }) : showToast("已是最后一页"));
+            navDiv.querySelector('.addSameBtn')?.addEventListener('click', () => addPage(page.type, idx));
+        });
+    }
+    function canAddSameType(type) { return flowPages.filter(p => p.type === type).length < 10; }
+
+    function createPageElement(pageDef) {
+        const { type, instanceId } = pageDef; const div = document.createElement('div'); div.className = 'card'; div.id = `page_${instanceId}`; let h = '';
+        if (type === PAGE_TYPES.COMMAND) {
+            h = `<div class="card-header">👥 指挥组页</div><div class="card-body"><div class="tips">📢 指挥组信息：添加人员角色，格式“角色：姓名 电话”。</div><div id="commandStaffContainer_${instanceId}"></div><button class="small secondary addCommandBtn">+ 添加指挥组成员</button><div><label>✏️ 手动补充</label><textarea id="manualCommand_${instanceId}" rows="2"></textarea></div><div class="flex-row"><button class="genCommandBtn">✅ 生成回复文本</button><button class="danger clearCommandBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.CONTACT) {
+            h = `<div class="card-header">📞 联系用户页</div><div class="card-body"><div class="tips">📢 请选择联系状态、告知内容及到达时间。</div><div class="option-group"><div class="option-item"><input type="radio" name="contactStatus_${instanceId}" value="connected"> 已联系上用户</div><div class="option-item"><input type="radio" name="contactStatus_${instanceId}" value="unconnected"> 未联系上用户</div></div><div id="adviceContainer_${instanceId}"><label>告知用户（可多选）：</label><div class="option-item"><input type="checkbox" class="adviceCheck" value="开窗通风"> 开窗通风</div><div class="option-item"><input type="checkbox" class="adviceCheck" value="勿动电源开关"> 勿动电源开关</div><div class="option-item"><input type="checkbox" class="adviceCheck" value="禁止明火"> 禁止明火</div><div class="option-item"><input type="checkbox" class="adviceCheck" value="关闭表前阀门"> 关闭表前阀门</div><div class="option-item"><input type="checkbox" class="adviceCheck" value="打开楼道内窗户"> 打开楼道内窗户</div><div class="option-item"><input type="checkbox" class="adviceCheck" value="远离污染区"> 远离污染区</div><div class="option-item"><input type="checkbox" class="adviceCheck" value="临时处理湿毛巾堵住漏气点"> 临时处理湿毛巾堵住漏气点</div><div><label>其他告知内容：</label><input type="text" id="otherAdvice_${instanceId}" placeholder="手动输入"></div></div><div><label>工作人员（姓名）：</label><input type="text" id="staffName_${instanceId}" placeholder="例如：张三"></div><div><label>预计到达现场时间（分钟）：</label><div class="input-with-unit"><input type="number" id="arrivalMinutes_${instanceId}" value="15" step="1"><span>分钟</span></div></div><div><label>✏️ 手动补充：</label><textarea id="manual_${instanceId}" rows="2"></textarea></div><div class="flex-row"><button class="genContactBtn">✅ 生成回复文本</button><button class="danger clearContactBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.SITE_CHECK || type === PAGE_TYPES.DECO_SITE_CHECK || type === PAGE_TYPES.FIRE_SITE_CHECK) {
+            let ext = '';
+            if (currentScene === '单户无气') { ext += `<div class="option-item"><input type="checkbox" id="singleNoGasCheck_${instanceId}"> 经现场核实，用户家中上下楼层均可正常用气，排除多户无气可能。现正在进一步排查用户家无气原因</div><div><label>经排查无气原因为：</label><input type="text" id="singleNoGasReason_${instanceId}" placeholder="例如：用户家中燃气表无电"></div>`; }
+            if (currentScene === '楼道内有燃气味') { ext += `<div class="option-item"><input type="radio" name="corridorPipe_${instanceId}" value="hasPipe"> 楼道内有燃气管线</div><div class="option-item"><input type="radio" name="corridorPipe_${instanceId}" value="noPipe"> 楼道内没有燃气管线</div>`; }
+            if (type === PAGE_TYPES.DECO_SITE_CHECK) { ext += `<div class="option-item"><input type="checkbox" class="tempMeasure" value="现场用户已临时处理"> 现场用户已临时处理</div><div class="option-item"><input type="checkbox" class="tempMeasure" value="现场情况为装修砸断对丝"> 现场情况为装修砸断对丝</div><div class="option-item"><input type="checkbox" id="decoValveCheck_${instanceId}"> 现场关闭引入口截门型号<input type="text" id="decoValveDN_${instanceId}" class="final-inline-input" value="DN80" style="width:80px;">，现场为<input type="text" id="decoHall_${instanceId}" class="final-inline-input" value="12" style="width:50px;">厅，一带<input type="text" id="decoBelt_${instanceId}" class="final-inline-input" value="四" style="width:50px;">，共影响<input type="text" id="decoAffected_${instanceId}" class="final-inline-input" value="100" style="width:60px;">户，已对接物业、社区。正在进行全面检测，同时制定复气方案</div>`; }
+            if (type === PAGE_TYPES.FIRE_SITE_CHECK) { ext += `<div><label>现场情况：</label><textarea id="fireSceneDesc_${instanceId}" rows="2" placeholder="请输入现场情况"></textarea></div><div class="option-item"><input type="checkbox" id="fireSafetyCheck_${instanceId}"> 工作人员正在进一步进行安全检查</div>`; }
+            h = `<div class="card-header">🔍 现场情况及检测页</div><div class="card-body"><div class="tips">📌 现场检测与处置记录。</div><div><label>到达现场时间：</label><input type="datetime-local" id="arrivalTime_${instanceId}"></div><div><label>工作人员（姓名 职位）</label><div id="staffContainer_${instanceId}"></div><button class="small secondary addStaffBtn">+ 添加工作人员</button></div><div><label>检测仪器：</label><select id="detectorSelect_${instanceId}"><option value="">--请选择--</option><option value="四合一气体检测仪">四合一气体检测仪</option><option value="激光甲烷遥测仪">激光甲烷遥测仪</option><option value="XP-3110">XP-3110</option><option value="XP-3310">XP-3310</option><option value="XP-3140">XP-3140</option><option value="DT100">DT100</option><option value="其他">其他</option></select></div><div id="detectorValueArea_${instanceId}" class="sub-option" style="display:none;"></div><div><label>现场有无燃气浓度：</label><select id="hasGasConcentration_${instanceId}"><option value="">--请选择--</option><option value="无">无</option><option value="有">有</option></select></div><div><label>临时处置措施（可多选）：</label><div id="tempMeasuresContainer_${instanceId}"><div class="option-item"><input type="checkbox" class="tempMeasure" value="正在进一步检测"> 正在进一步检测</div><div class="option-item"><input type="checkbox" class="tempMeasure" value="持续开窗通风"> 持续开窗通风</div><div class="option-item"><input type="checkbox" class="tempMeasure" value="等待数值合格后开始进一步检测"> 等待数值合格后开始进一步检测</div><div class="option-item"><input type="checkbox" class="tempMeasure" value="关闭表前、分段、引入口等控制阀门"> 关闭表前、分段、引入口等控制阀门</div><div class="option-item"><input type="checkbox" class="tempMeasure" value="现场警戒管控"> 现场警戒管控</div><div class="option-item"><input type="checkbox" class="tempMeasure" value="待燃气浓度降至安全范围后，再进行进一步检测"> 待燃气浓度降至安全范围后，再进行进一步检测</div><div class="option-item"><input type="checkbox" class="tempMeasure" value="经现场核实，用户家中上下楼层均无气，现正在进一步排查多户无气原因"> 经现场核实，用户家中上下楼层均无气，现正在进一步排查多户无气原因</div><div class="option-item"><input type="checkbox" id="otherMeasureCheck_${instanceId}" value="其他操作"> 其他操作</div><div id="otherMeasureInput_${instanceId}" style="display:none;"><input type="text" id="otherMeasureText_${instanceId}" placeholder="请输入其他处置措施"></div></div></div>${ext}<div><label>手动补充</label><textarea id="manualSite_${instanceId}" rows="2"></textarea></div><div class="flex-row"><button class="genSiteBtn">📎 生成回复文本</button><button class="danger clearSiteBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.REPAIR) {
+            h = `<div class="card-header">🔧 维修页</div><div class="card-body"><div class="tips">🛠️ 如无需维修，可直接跳过。</div><div><label>维修记录：</label><textarea id="repairDesc_${instanceId}" rows="4"></textarea></div><div class="flex-row"><button class="genRepairBtn">✅ 生成回复文本</button><button class="danger clearRepairBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.PRESSURE) {
+            h = `<div class="card-header">📊 挂压、测漏、巡检页</div><div class="card-body"><div class="tips">📏 严格按照作业指导书进行检测。</div><div><label>工作人员（姓名 职位）</label><div id="pressureStaffContainer_${instanceId}"></div><button class="small secondary addPressStaffBtn">+ 添加工作人员</button></div><div style="margin-top:16px;"><label>检测仪器：</label><select id="detectorInstrument_${instanceId}"><option value="">--请选择仪器--</option><option>XP-3110</option><option>XP-3310</option><option>DT100</option><option>XP-3140</option><option>四合一气体检测仪</option><option>激光甲烷遥测仪</option><option>其他</option></select><div id="otherDetectorNameArea_${instanceId}" style="display:none;"><input type="text" id="otherDetectorName_${instanceId}" placeholder="请输入仪器名称"></div></div><div id="detectorPartsArea_${instanceId}" style="display:none; margin-left:10px;"><label>检测部位（可多选）：</label><div class="option-item"><input type="checkbox" class="xp3110Part" value="燃气表"> 燃气表</div><div class="option-item"><input type="checkbox" class="xp3110Part" value="燃气管线"> 燃气管线</div><div class="option-item"><input type="checkbox" class="xp3110Part" value="用气设备"> 用气设备</div><div class="option-item"><input type="checkbox" class="xp3110Part" value="穿墙管"> 穿墙管</div><div class="option-item"><input type="checkbox" id="xp3110OtherCheck_${instanceId}" value="其他"> 其他</div><div id="xp3110OtherInput_${instanceId}" style="display:none;"><input type="text" id="xp3110OtherText_${instanceId}" placeholder="请输入检测部位名称"></div></div><div class="option-item" style="margin-top:16px;"><input type="checkbox" id="pressureTestCheck_${instanceId}"> <label>在以下位置进行压力测试：</label></div><div id="pressureTestFields_${instanceId}" style="margin-left:24px;"><div><label>测试位置：</label><input type="text" id="pressureTestPos_${instanceId}" placeholder="例如：灶前阀门后"></div><div><label>观测时间（分钟）：</label><input type="text" id="pressureTestTime_${instanceId}" placeholder="例如：5"></div><div><label>压力值（帕）：</label><input type="text" id="pressureTestValue_${instanceId}" placeholder="例如：5010"></div></div><div style="margin-top:16px;"><label>用户表具品牌：</label><input type="text" id="meterBrand_${instanceId}"></div><div><label>表底数：</label><input type="text" id="meterReading_${instanceId}"></div><div><label>余量：</label><input type="text" id="meterRemain_${instanceId}"></div><div style="margin-top:20px;"><label style="font-size:1rem;color:#1e3a5f;">🔌 用气设备信息</label><div id="gasDeviceList_${instanceId}"></div><div class="flex-row"><button class="small secondary addStoveBtn">+ 添加灶具（最多10台）</button><button class="small secondary addWaterHeaterBtn">+ 添加热水器（最多10台）</button><button class="small secondary addWallHeaterBtn">+ 添加壁挂炉（最多10台）</button><button class="small secondary addOtherDeviceBtn">+ 添加其他用气设备（最多10台）</button></div></div><div style="margin-top:16px;"><label>异味来源为：</label><textarea id="issueSource_${instanceId}" rows="2"></textarea></div><div class="option-item"><input type="checkbox" id="safetyCheckRecord_${instanceId}"> 已进行安全检查，录入临时巡检系统</div><div class="option-item"><input type="checkbox" id="safetyPromoMsg_${instanceId}"> 对用户进行安全宣传，禁止私拆私改，已留燃气公司电话</div><div><label>开具巡检告知单，用户是否签字认可：</label><select id="signature_${instanceId}"><option value="">--请选择--</option><option value="是">是</option><option value="否">否</option></select></div><div class="option-item"><input type="checkbox" id="teamDepart_${instanceId}"> 车组撤离现场</div><div><label>手动补充</label><textarea id="manualPressure_${instanceId}" rows="2"></textarea></div><div class="flex-row"><button class="genPressureBtn">📎 生成回复文本</button><button class="danger clearPressureBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.MULTI_REASON) {
+            h = `<div class="card-header">🔎 多户无气原因判断</div><div class="card-body"><div><label>工作人员（姓名 职位）</label><div id="multiStaffContainer_${instanceId}"></div><button class="small secondary addMultiStaffBtn">+ 添加工作人员</button></div><div style="margin-top:16px;"><label>检测仪器：</label><select id="multiInstrument_${instanceId}"><option value="">--请选择仪器--</option><option>四合一气体检测仪</option><option>激光甲烷遥测仪</option><option>DT100</option><option>XP-3110</option><option>XP-3310</option><option>XP-3140</option><option>其他</option></select><div id="multiOtherInstrumentArea_${instanceId}" style="display:none;"><input type="text" id="multiOtherInstrumentName_${instanceId}" placeholder="请输入仪器名称"></div></div><div style="margin-top:16px;"><label>多户无气原因：</label><div class="option-item"><input type="radio" name="multiReason_${instanceId}" value="userClose"> <input type="text" id="multiUserRoom_${instanceId}" placeholder="例如：1410" class="final-inline-input"> 用户误关分段</div><div class="option-item"><input type="radio" name="multiReason_${instanceId}" value="valveCut"> <input type="text" id="multiValvePos_${instanceId}" placeholder="引入口" class="final-inline-input"> 切断阀切断，管径为 <input type="text" id="multiPipeSize_${instanceId}" placeholder="DN80" class="final-inline-input">，切断阀厂家为 <input type="text" id="multiValveFactory_${instanceId}" placeholder="利水" class="final-inline-input"></div><div class="option-item"><input type="radio" name="multiReason_${instanceId}" value="other"> 其他 <input type="text" id="multiReasonOther_${instanceId}" placeholder="请输入原因" class="final-inline-input" style="width:200px;"></div></div><div class="option-item"><input type="checkbox" id="multiPlanCheck_${instanceId}"> 同步制订复气方案，正在准备复气</div><div class="flex-row"><button class="genMultiReasonBtn">✅ 生成回复文本</button><button class="danger clearMultiReasonBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.RESTORE) {
+            h = `<div class="card-header">🔄 复气页</div><div class="card-body"><div><label>工作人员（姓名 职位）</label><div id="restoreStaffContainer_${instanceId}"></div><button class="small secondary addRestoreStaffBtn">+ 添加工作人员</button></div><div style="margin-top:12px;">在 <input type="text" id="restorePos_${instanceId}" placeholder="例如：1810" class="final-inline-input"> 挂压 <input type="text" id="restoreTime_${instanceId}" placeholder="15分钟" class="final-inline-input">，<input type="text" id="restorePressure_${instanceId}" placeholder="7630" class="final-inline-input"> 帕无压降</div><div style="margin-top:16px;"><label>复气操作：</label><div class="option-item"><input type="radio" name="restoreAction_${instanceId}" value="openSegment"> 缓慢开启分段截门，置换合格后，恢复放散点位，漏气检测合格，准备逐户点火。</div><div class="option-item"><input type="radio" name="restoreAction_${instanceId}" value="liftValve"> 提起切断阀，置换合格后，恢复放散点位，漏气检测合格，准备逐户点火。</div><div class="option-item"><input type="radio" name="restoreAction_${instanceId}" value="other"> 其他 <input type="text" id="restoreActionOther_${instanceId}" placeholder="请输入其他操作" class="final-inline-input"></div></div><div class="flex-row"><button class="genRestoreBtn">✅ 生成回复文本</button><button class="danger clearRestoreBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.FINAL_REPORT) {
+            h = `<div class="card-header">✅ 终报</div><div class="card-body"><div class="tips">⚠️ 自动将“续报”替换为“终报”。</div><div><label>工作人员（姓名 职位）</label><div id="finalStaffContainer_${instanceId}"></div><button class="small secondary addFinalStaffBtn">+ 添加工作人员</button></div><div class="option-item"><input type="checkbox" class="finalItem" id="finalRestore_${instanceId}"><span>已为 <input type="text" id="finalHall_${instanceId}" placeholder="10号厅" class="final-inline-input wide"> 住户逐户进行复气，共影响 <input type="text" id="finalAffected_${instanceId}" placeholder="9" class="final-inline-input"> 户，复气成功 <input type="text" id="finalSuccess_${instanceId}" placeholder="2" class="final-inline-input"> 户，分别为 <input type="text" id="finalSuccessRooms_${instanceId}" placeholder="1410和1810" class="final-inline-input wide"> ，其余用户家中无人。</span></div><div class="option-item"><input type="checkbox" class="finalItem" id="finalNotifyUser_${instanceId}">已告知 <input type="text" id="finalNotifyRoom_${instanceId}" placeholder="1410" class="final-inline-input wide"> 用户请勿擅自关闭分段阀门，并同步告知物业，预留中心联系方式，请物业在业主群协助告知其他用户。</div><div class="option-item"><input type="checkbox" class="finalItem" id="finalNotifyProperty_${instanceId}">已告知物业请勿擅动切断阀，定期找厂家维护，预留中心联系方式，请物业在业主群协助告知其他用户。</div><div class="option-item"><input type="checkbox" class="finalItem" id="finalSafety_${instanceId}">对用户和物业进行安全宣传，禁止私拆私改，以及自闭阀使用方法，物业签字认可后 <input type="text" id="finalTeam_${instanceId}" placeholder="车组" class="final-inline-input wide"> 撤离现场。</div><div><label>手动补充</label><textarea id="finalManual_${instanceId}" rows="2"></textarea></div><div class="flex-row"><button class="genFinalBtn">✅ 生成终报文本</button><button class="danger clearFinalBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.DECO_DISPOSE) {
+            h = `<div class="card-header">🔧 现场处置页</div><div class="card-body"><div><label>工作人员（姓名 职位）</label><div id="decoDispStaffContainer_${instanceId}"></div><button class="small secondary addDecoDispStaffBtn">+ 添加工作人员</button></div><div class="option-item"><input type="checkbox" id="decoDispPlugCheck_${instanceId}"> 对装修砸断对丝处进行加堵处理，使用 <select id="decoDispInstrument_${instanceId}" class="final-inline-input"><option value="XP-3110">XP-3110</option><option value="XP-3310">XP-3310</option><option value="DT100">DT100</option><option value="XP-3140">XP-3140</option><option value="四合一气体检测仪">四合一气体检测仪</option><option value="激光甲烷遥测仪">激光甲烷遥测仪</option><option value="其他">其他</option></select> <span id="decoDispOtherInstrumentSpan_${instanceId}" style="display:none;"><input type="text" id="decoDispOtherInstrument_${instanceId}" placeholder="请输入仪器名称" class="final-inline-input"></span> 检测加堵接口处，无燃气浓度。</div><div class="option-item"><input type="checkbox" id="decoDispRestorePlan_${instanceId}"> 现准备按照复气方案进行复气。</div><div class="flex-row"><button class="genDecoDispBtn">✅ 生成回复文本</button><button class="danger clearDecoDispBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.DECO_FINAL) {
+            h = `<div class="card-header">✅ 终报（装修砸坏）</div><div class="card-body"><div class="tips">⚠️ 自动将“续报”替换为“终报”。</div><div><label>工作人员（姓名 职位）</label><div id="decoFinalStaffContainer_${instanceId}"></div><button class="small secondary addDecoFinalStaffBtn">+ 添加工作人员</button></div><div class="option-item"><input type="checkbox" id="decoFinalDetect_${instanceId}"> 现场使用 <select id="decoFinalInst1_${instanceId}" class="final-inline-input"><option>四合一气体检测仪</option><option>激光甲烷遥测仪</option><option>XP-3110</option><option>XP-3310</option><option>DT100</option><option>XP-3140</option><option>其他</option></select> <span id="decoFinalOtherInst1_${instanceId}" style="display:none;"><input type="text" id="decoFinalOtherInst1Text_${instanceId}" placeholder="仪器名称" class="final-inline-input"></span> 检测数值合格，现场为装修砸断对丝，对装修砸断对丝处进行加堵处理，使用 <select id="decoFinalInst2_${instanceId}" class="final-inline-input"><option>XP-3110</option><option>XP-3310</option><option>DT100</option><option>XP-3140</option><option>四合一气体检测仪</option><option>激光甲烷遥测仪</option><option>其他</option></select> <span id="decoFinalOtherInst2_${instanceId}" style="display:none;"><input type="text" id="decoFinalOtherInst2Text_${instanceId}" placeholder="仪器名称" class="final-inline-input"></span> 检测加堵接口处，无燃气浓度。</div><div class="option-item"><input type="checkbox" id="decoFinalRestore_${instanceId}"> 为 <input type="text" id="decoFinalHall_${instanceId}" class="final-inline-input" value="12" style="width:60px;"> 号厅住户逐户进行复气，共影响 <input type="text" id="decoFinalAffected_${instanceId}" class="final-inline-input" value="100" style="width:60px;"> 户，复气成功 <input type="text" id="decoFinalSuccess_${instanceId}" class="final-inline-input" value="60" style="width:60px;"> 户，分别为 <input type="text" id="decoFinalRooms_${instanceId}" class="final-inline-input wide" value="101、201、301、401、501、601、701、801、901、1001、1101、1201、1301、1401、1501"> ，其余用户家中无人。</div><div class="option-item"><input type="checkbox" id="decoFinalEnforce_${instanceId}"> 施工破坏一事已与属地执法队进行对接。</div><div class="option-item"><input type="checkbox" id="decoFinalSafe1_${instanceId}"> 已对用户进行安全宣传，禁止私拆私改，已留燃气公司电话，开具巡检告知单，用户签字认可。</div><div class="option-item"><input type="checkbox" id="decoFinalSafe2_${instanceId}"> 同步告知物业，预留中心联系方式，请物业在业主群协助告知其他用户。</div><div class="option-item"><input type="checkbox" id="decoFinalSafe3_${instanceId}"> 对用户和物业进行安全宣传，禁止私拆私改，以及自闭阀使用方法，物业签字认可。</div><div class="option-item"><input type="checkbox" id="decoFinalDepart_${instanceId}"> <input type="text" id="decoFinalTeam_${instanceId}" class="final-inline-input" value="车组" style="width:80px;"> 撤离现场。</div><div class="flex-row"><button class="genDecoFinalBtn">✅ 生成终报文本</button><button class="danger clearDecoFinalBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.FIRE_CONTACT) {
+            h = `<div class="card-header">📞 联系用户页（着火/爆炸）</div><div class="card-body"><div><label>联系状态：</label><div class="option-item"><input type="radio" name="fireContactStatus_${instanceId}" value="connected"> 已联系上用户</div><div class="option-item"><input type="radio" name="fireContactStatus_${instanceId}" value="unconnected"> 未联系上用户</div><div class="option-item"><input type="radio" name="fireContactStatus_${instanceId}" value="property"> 已联系物业现场配合</div></div><div><label>告知对象：</label><select id="fireContactTarget_${instanceId}"><option value="用户">用户</option><option value="物业">物业</option></select></div><div id="fireAdviceContainer_${instanceId}"><label>告知内容（可多选）：</label><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="开窗通风"> 开窗通风</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="禁止明火"> 禁止明火</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="勿动电源开关"> 勿动电源开关</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="勿动电器"> 勿动电器</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="关闭表前阀门"> 关闭表前阀门</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="打开楼道内窗户"> 打开楼道内窗户</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="远离污染区"> 远离污染区</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="现场看护"> 现场看护</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="临时处理湿毛巾堵住漏气点"> 临时处理湿毛巾堵住漏气点</div><div class="option-item"><input type="checkbox" class="fireAdviceCheck" value="现场用户已临时处理"> 现场用户已临时处理</div><div class="option-item"><input type="checkbox" id="fireAdviceOtherCheck_${instanceId}" value="其他"> 其他</div><div id="fireAdviceOtherInput_${instanceId}" style="display:none;"><input type="text" id="fireAdviceOtherText_${instanceId}" placeholder="请输入其他告知内容"></div></div><div><label>工作人员（姓名）：</label><input type="text" id="fireStaffName_${instanceId}" placeholder="例如：张三"></div><div><label>预计到达现场时间（分钟）：</label><input type="number" id="fireArrivalMinutes_${instanceId}" value="15" step="1"><span>分钟</span></div><div class="flex-row"><button class="genFireContactBtn">✅ 生成回复文本</button><button class="danger clearFireContactBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.FIRE_DISPOSE) {
+            h = `<div class="card-header">🔥 现场处置页（着火/爆炸）</div><div class="card-body"><div><label>工作人员（姓名 职位）</label><div id="fireDispStaffContainer_${instanceId}"></div><button class="small secondary addFireDispStaffBtn">+ 添加工作人员</button></div><div><label>处置措施：</label><input type="text" id="fireDispMeasure_${instanceId}" placeholder="例如：燃气表前加装丝堵"></div><div><label>过火位置：</label><input type="text" id="fireDispPosition_${instanceId}" placeholder="例如：热水器连接管损坏"></div><div><label>检测仪器：</label><select id="fireDispInstrument_${instanceId}"><option value="">--请选择--</option><option>XP-3110</option><option>XP-3310</option><option>DT100</option><option>XP-3140</option><option>四合一气体检测仪</option><option>激光甲烷遥测仪</option><option>其他</option></select><span id="fireDispOtherInstSpan_${instanceId}" style="display:none;"><input type="text" id="fireDispOtherInst_${instanceId}" placeholder="请输入仪器名称"></span></div><div><label>检测位置（可多选）：</label><div class="option-item"><input type="checkbox" class="fireDispPos" value="燃气表"> 燃气表</div><div class="option-item"><input type="checkbox" class="fireDispPos" value="燃气管线"> 燃气管线</div><div class="option-item"><input type="checkbox" class="fireDispPos" value="用气设备"> 用气设备</div><div class="option-item"><input type="checkbox" id="fireDispPosOtherCheck_${instanceId}" value="其他"> 其他</div><div id="fireDispPosOtherInput_${instanceId}" style="display:none;"><input type="text" id="fireDispPosOtherText_${instanceId}" placeholder="请输入检测部位"></div></div><div><label>检测结果：</label><div class="option-item"><input type="radio" name="fireDispConc_${instanceId}" value="none"> 无燃气浓度</div><div class="option-item"><input type="radio" name="fireDispConc_${instanceId}" value="has"> 有燃气浓度</div><div id="fireDispConcValueArea_${instanceId}" style="display:none; margin-left:20px;"><input type="text" id="fireDispConcValue_${instanceId}" placeholder="浓度数值" class="final-inline-input"><select id="fireDispConcUnit_${instanceId}" class="final-inline-input"><option>%LEL</option><option>vol%</option><option>ppm</option></select></div></div><div class="flex-row"><button class="genFireDispBtn">✅ 生成回复文本</button><button class="danger clearFireDispBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.FIRE_FINAL) {
+            // 着火终报页 HTML 保持不变
+            h = `<div class="card-header">✅ 终报（着火/爆炸）</div><div class="card-body"><div class="tips">⚠️ 自动将“续报”替换为“终报”。</div><div><label>工作人员（姓名 职位）</label><div id="fireFinalStaffContainer_${instanceId}"></div><button class="small secondary addFireFinalStaffBtn">+ 添加工作人员</button></div><div class="option-item"><input type="checkbox" id="fireFinalReason_${instanceId}"> 已对用户家中进行全面检测，用户家中着火原因为：<input type="text" id="fireFinalReasonText_${instanceId}" placeholder="家中起锅烧油，中途离开厨房忙别的事，结果无人看管的油锅因温度过高而起火" class="final-inline-input wide"></div><div style="margin-top:16px;"><label>用户表具品牌：</label><input type="text" id="fireFinalMeterBrand_${instanceId}"></div><div><label>表底数：</label><input type="text" id="fireFinalMeterReading_${instanceId}"></div><div><label>余量：</label><input type="text" id="fireFinalMeterRemain_${instanceId}"></div><div style="margin-top:20px;"><label style="font-size:1rem;color:#1e3a5f;">🔌 用气设备信息</label><div id="fireFinalDeviceList_${instanceId}"></div><div class="flex-row"><button class="small secondary addFireStoveBtn">+ 添加灶具（最多10台）</button><button class="small secondary addFireWaterHeaterBtn">+ 添加热水器（最多10台）</button><button class="small secondary addFireWallHeaterBtn">+ 添加壁挂炉（最多10台）</button><button class="small secondary addFireOtherDeviceBtn">+ 添加其他用气设备（最多10台）</button></div></div><div class="option-item"><input type="checkbox" id="fireFinalSafetyRecord_${instanceId}"> 已进行安全检查，录入临时巡检系统</div><div class="option-item"><input type="checkbox" id="fireFinalSafetyPromo_${instanceId}"> 对用户进行安全宣传，禁止私拆私改，已留燃气公司电话</div><div class="option-item"><input type="checkbox" id="fireFinalNoRelation_${instanceId}"> 开具巡检告知单，此事件与燃气公司无关，用户签字认可</div><div class="option-item"><input type="checkbox" id="fireFinalDepart_${instanceId}"> <input type="text" id="fireFinalTeam_${instanceId}" class="final-inline-input" value="车组" style="width:80px;"> 撤离现场</div><div><label>手动补充</label><textarea id="fireFinalManual_${instanceId}" rows="2"></textarea></div><div class="flex-row"><button class="genFireFinalBtn">✅ 生成终报文本</button><button class="danger clearFireFinalBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        } else if (type === PAGE_TYPES.SMELL_SOURCE_DETECT) {
+            h = `<div class="card-header">👃 气味来源检测页</div><div class="card-body"><div><label>工作人员（姓名 职位）</label><div id="smellStaffContainer_${instanceId}"></div><button class="small secondary addSmellStaffBtn">+ 添加工作人员</button></div><div class="option-item"><input type="checkbox" id="smellIndoorCheck_${instanceId}"> 入户检测</div><div id="smellIndoorArea_${instanceId}" style="display:none; margin-left:16px;"><div><label>批量检测合格房间号（逗号分隔）：</label><input type="text" id="smellIndoorBatch_${instanceId}" placeholder="101、201、301..."></div><div><label>入户漏气点记录（最多5条）：</label><div id="smellIndoorRecords_${instanceId}"></div><button class="small secondary addSmellIndoorRecordBtn">+ 添加漏气点</button></div></div><div class="option-item"><input type="checkbox" id="smellDoorCheck_${instanceId}"> 门缝检测</div><div id="smellDoorArea_${instanceId}" style="display:none; margin-left:16px;"><div><label>批量检测合格房间号（逗号分隔）：</label><input type="text" id="smellDoorBatch_${instanceId}" placeholder="101、201、301..."></div><div><label>门缝漏气点记录（最多5条）：</label><div id="smellDoorRecords_${instanceId}"></div><button class="small secondary addSmellDoorRecordBtn">+ 添加漏气点</button></div></div><div class="flex-row"><button class="genSmellSourceBtn">✅ 生成回复文本</button><button class="danger clearSmellSourceBtn">🗑️ 清空本页</button></div><div id="reportPreview_${instanceId}" class="report-preview" style="display:none;"></div></div>`;
+        }
+        div.innerHTML = h;
+        return div;
+    }
+
+    function bindPageEvents(pageDef, idx) {
+        const { type, instanceId } = pageDef;
+        const pageEl = document.getElementById(`page_${instanceId}`);
+        if (!pageEl) return;
+
+        function showPreview(text, id) {
+            const preview = document.getElementById(`reportPreview_${id}`);
+            preview.style.display = 'block';
+            preview.innerHTML = `<strong>📄 生成的回复文本</strong><br>${text.replace(/\n/g, '<br>')}<button class="small copyBtn">📋 复制</button>`;
+            preview.querySelector('.copyBtn').onclick = () => copyToClipboard(text);
+        }
+        function hidePreview(id) { const p = document.getElementById(`reportPreview_${id}`); if (p) p.style.display = 'none'; }
+
+        const finalPage = isFinalPageType(type);
+
+        if (type === PAGE_TYPES.COMMAND) {
+            let staffs = [];
+            const container = pageEl.querySelector('#commandStaffContainer_' + instanceId);
+            const addBtn = pageEl.querySelector('.addCommandBtn');
+            const render = () => {
+                container.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row">
+                    <select class="roleSelect"><option value="">选择角色</option>${['现场指挥','现场指挥参谋','信息员','现场记录员','现场控制组负责人','现场修复组负责人','现场安全员','应急配合组','其他'].map(r => `<option ${s.role===r?'selected':''}>${r}</option>`).join('')}</select>
+                    <input type="text" placeholder="姓名" class="staffName" value="${s.name}">
+                    <input type="text" placeholder="电话" class="staffPhone" value="${s.phone}">
+                    <button class="small secondary delStaff">删除</button>
+                </div>`).join('');
+                container.querySelectorAll('.roleSelect').forEach((sel, i) => sel.onchange = () => staffs[i].role = sel.value);
+                container.querySelectorAll('.staffName').forEach((inp, i) => inp.oninput = () => staffs[i].name = inp.value);
+                container.querySelectorAll('.staffPhone').forEach((inp, i) => inp.oninput = () => staffs[i].phone = inp.value);
+                container.querySelectorAll('.delStaff').forEach((btn, i) => btn.onclick = () => { staffs.splice(i, 1); render(); });
+            };
+            addBtn.onclick = () => { staffs.push({ role: '', name: '', phone: '' }); render(); };
+            pageEl.querySelector('.genCommandBtn').onclick = () => {
+                let parts = staffs.map(s => s.role && s.name ? `${s.role}：${s.name} ${s.phone}` : '').filter(v => v);
+                const manual = pageEl.querySelector('#manualCommand_' + instanceId).value.trim();
+                if (manual) parts.push(manual);
+                if (!parts.length) { alert("请至少添加一条信息"); return; }
+                const final = generateFinalReply(type, parts.join('；'), finalPage);
+                if (final) showPreview(final, instanceId);
+            };
+            pageEl.querySelector('.clearCommandBtn').onclick = () => { staffs = []; render(); pageEl.querySelector('#manualCommand_' + instanceId).value = ''; hidePreview(instanceId); };
+            render();
+        } else if (type === PAGE_TYPES.CONTACT) {
+            pageEl.querySelector('.genContactBtn').onclick = () => {
+                const statusRadio = document.querySelector(`input[name="contactStatus_${instanceId}"]:checked`);
+                if (!statusRadio) { alert("请选择联系状态"); return; }
+                let statusText = statusRadio.value === 'connected' ? "已联系上用户" : "未联系上用户";
+                let selectedAdvice = Array.from(pageEl.querySelectorAll('.adviceCheck:checked')).map(cb => cb.value);
+                const other = pageEl.querySelector('#otherAdvice_' + instanceId).value.trim();
+                if (other) selectedAdvice.push(other);
+                let adviceText = selectedAdvice.length ? "告知用户" + selectedAdvice.join("，") : "";
+                let staff = pageEl.querySelector('#staffName_' + instanceId).value.trim();
+                let minutes = pageEl.querySelector('#arrivalMinutes_' + instanceId).value;
+                let arrival = minutes ? `预计${minutes}分钟到达现场` : "";
+                let manual = pageEl.querySelector('#manual_' + instanceId).value.trim();
+                let parts = [statusText];
+                if (adviceText) parts.push(adviceText);
+                let rear = [staff, arrival].filter(v => v).join("，");
+                let full = parts.join("，");
+                if (rear) full += "。" + rear;
+                if (manual) full += (rear ? "。" : "") + manual;
+                if (!full) { alert("请至少填写一项内容"); return; }
+                const final = generateFinalReply(type, full, finalPage);
+                if (final) showPreview(final, instanceId);
+            };
+            pageEl.querySelector('.clearContactBtn').onclick = () => {
+                document.querySelectorAll(`input[name="contactStatus_${instanceId}"]`).forEach(r => r.checked = false);
+                pageEl.querySelectorAll('.adviceCheck').forEach(cb => cb.checked = false);
+                pageEl.querySelector('#otherAdvice_' + instanceId).value = '';
+                pageEl.querySelector('#staffName_' + instanceId).value = '';
+                pageEl.querySelector('#arrivalMinutes_' + instanceId).value = '15';
+                pageEl.querySelector('#manual_' + instanceId).value = '';
+                hidePreview(instanceId);
+            };
+        } else if (type === PAGE_TYPES.SITE_CHECK || type === PAGE_TYPES.DECO_SITE_CHECK || type === PAGE_TYPES.FIRE_SITE_CHECK) {
+            let staffs = [];
+            const staffContainer = pageEl.querySelector('#staffContainer_' + instanceId);
+            const addStaffBtn = pageEl.querySelector('.addStaffBtn');
+            const renderStaff = () => {
+                staffContainer.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join('');
+                staffContainer.querySelectorAll('.staffInput').forEach((inp, i) => inp.oninput = () => staffs[i] = inp.value);
+                staffContainer.querySelectorAll('.delStaff').forEach((btn, i) => btn.onclick = () => { staffs.splice(i, 1); renderStaff(); });
+            };
+            addStaffBtn.onclick = () => { staffs.push(''); renderStaff(); };
+            renderStaff();
+
+            const detectorSelect = pageEl.querySelector('#detectorSelect_' + instanceId);
+            const detectorValueArea = pageEl.querySelector('#detectorValueArea_' + instanceId);
+            if (detectorSelect) {
+                detectorSelect.onchange = () => {
+                    const val = detectorSelect.value;
+                    detectorValueArea.style.display = val ? 'block' : 'none';
+                    if (val === '四合一气体检测仪' || val === '激光甲烷遥测仪' || val === 'DT100') {
+                        detectorValueArea.innerHTML = `<div class="option-item"><input type="radio" name="qualify_${instanceId}" value="合格" id="qualifyYes_${instanceId}"> 数值合格</div><div class="option-item"><input type="radio" name="qualify_${instanceId}" value="不合格" id="qualifyNo_${instanceId}"> 数值不合格</div><div id="subFields_${instanceId}"></div>`;
+                        const yesRadio = document.getElementById(`qualifyYes_${instanceId}`);
+                        const noRadio = document.getElementById(`qualifyNo_${instanceId}`);
+                        const subDiv = document.getElementById(`subFields_${instanceId}`);
+                        const updateSub = () => {
+                            if (yesRadio && yesRadio.checked) subDiv.innerHTML = '';
+                            else if (noRadio && noRadio.checked) {
+                                if (val === '四合一气体检测仪') {
+                                    subDiv.innerHTML = `<div><label>甲烷 CH₄:</label><input id="ch4Val_${instanceId}" placeholder="数值"> %LEL</div><div><label>氧气 O₂:</label><input id="o2Val_${instanceId}" placeholder="数值"> vol%</div><div><label>一氧化碳 CO:</label><input id="coVal_${instanceId}" placeholder="数值"> ppm</div><div><label>硫化氢 H₂S:</label><input id="h2sVal_${instanceId}" placeholder="数值"> ppm</div>`;
+                                } else if (val === '激光甲烷遥测仪') {
+                                    subDiv.innerHTML = `<div><label>数值:</label><input id="laserVal_${instanceId}" placeholder="数值"> ppm</div>`;
+                                } else if (val === 'DT100') {
+                                    subDiv.innerHTML = `<div><label>数值:</label><input id="dt100Val_${instanceId}" placeholder="数值"> %LEL</div>`;
+                                }
+                            }
+                        };
+                        yesRadio.onchange = noRadio.onchange = updateSub;
+                    } else if (val === 'XP-3110' || val === 'XP-3310') {
+                        detectorValueArea.innerHTML = `<div><label>数值:</label><input id="xpVal_${instanceId}" placeholder="数值"> %LEL</div>`;
+                    } else if (val === 'XP-3140') {
+                        detectorValueArea.innerHTML = `<div><label>数值:</label><input id="xp3140Val_${instanceId}" placeholder="数值"> vol%</div>`;
+                    } else if (val === '其他') {
+                        detectorValueArea.innerHTML = `<div><label>仪器名称:</label><input id="otherDetName_${instanceId}" placeholder="请输入仪器名称"></div><div><label>数值:</label><input id="otherDetVal_${instanceId}" placeholder="数值"><label>单位:</label><input id="otherDetUnit_${instanceId}" placeholder="单位"></div>`;
+                    } else {
+                        detectorValueArea.innerHTML = '';
+                    }
+                };
+            }
+
+            pageEl.querySelector('#otherMeasureCheck_' + instanceId).onchange = function() {
+                pageEl.querySelector('#otherMeasureInput_' + instanceId).style.display = this.checked ? 'block' : 'none';
+            };
+
+            pageEl.querySelector('.genSiteBtn').onclick = () => {
+                let header = [], core = [];
+                const arrTime = pageEl.querySelector('#arrivalTime_' + instanceId).value;
+                if (arrTime) header.push(arrTime.replace('T', ' '));
+                const validStaffs = staffs.filter(s => s.trim());
+                if (validStaffs.length) header.push(validStaffs.join('、') + '，到达现场');
+                const detector = detectorSelect.value;
+                if (detector) {
+                    let name = detector;
+                    let valText = '';
+                    if (detector === '四合一气体检测仪' || detector === '激光甲烷遥测仪' || detector === 'DT100') {
+                        const qualifyYes = document.getElementById(`qualifyYes_${instanceId}`);
+                        if (qualifyYes && qualifyYes.checked) {
+                            valText = '数值合格';
+                        } else {
+                            if (detector === '四合一气体检测仪') {
+                                const ch4 = document.getElementById(`ch4Val_${instanceId}`)?.value;
+                                const o2 = document.getElementById(`o2Val_${instanceId}`)?.value;
+                                const co = document.getElementById(`coVal_${instanceId}`)?.value;
+                                const h2s = document.getElementById(`h2sVal_${instanceId}`)?.value;
+                                let subParts = [];
+                                if (ch4) subParts.push(`甲烷${ch4}%LEL`);
+                                if (o2) subParts.push(`氧气${o2}vol%`);
+                                if (co) subParts.push(`一氧化碳${co}ppm`);
+                                if (h2s) subParts.push(`硫化氢${h2s}ppm`);
+                                if (subParts.length) valText = subParts.join('，');
+                            } else if (detector === '激光甲烷遥测仪') {
+                                const val = document.getElementById(`laserVal_${instanceId}`)?.value;
+                                if (val) valText = val + 'ppm';
+                            } else if (detector === 'DT100') {
+                                const val = document.getElementById(`dt100Val_${instanceId}`)?.value;
+                                if (val) valText = val + '%LEL';
+                            }
+                        }
+                    } else if (detector === 'XP-3110' || detector === 'XP-3310') {
+                        const val = document.getElementById(`xpVal_${instanceId}`)?.value;
+                        if (val) valText = val + '%LEL';
+                    } else if (detector === 'XP-3140') {
+                        const val = document.getElementById(`xp3140Val_${instanceId}`)?.value;
+                        if (val) valText = val + 'vol%';
+                    } else if (detector === '其他') {
+                        name = document.getElementById(`otherDetName_${instanceId}`)?.value.trim() || '其他';
+                        const val = document.getElementById(`otherDetVal_${instanceId}`)?.value.trim();
+                        const unit = document.getElementById(`otherDetUnit_${instanceId}`)?.value.trim();
+                        if (val && unit) valText = val + unit;
+                    }
+                    let sent = '使用' + name + '进行检测';
+                    if (valText) sent += '，' + valText;
+                    core.push(sent);
+                }
+                const gasConc = pageEl.querySelector('#hasGasConcentration_' + instanceId).value;
+                if (gasConc === '无') core.push('现场无燃气浓度');
+                else if (gasConc === '有') core.push('现场检测存在燃气泄漏');
+                let measures = Array.from(pageEl.querySelectorAll('.tempMeasure:checked')).map(cb => cb.value);
+                const otherCheck = pageEl.querySelector('#otherMeasureCheck_' + instanceId);
+                if (otherCheck && otherCheck.checked) measures.push(pageEl.querySelector('#otherMeasureText_' + instanceId).value);
+                if (measures.length) core.push(measures.join('，'));
+                if (currentScene === '单户无气') {
+                    const singleCheck = pageEl.querySelector('#singleNoGasCheck_' + instanceId);
+                    if (singleCheck && singleCheck.checked) core.push('经现场核实，用户家中上下楼层均可正常用气，排除多户无气可能。现正在进一步排查用户家无气原因');
+                    const reason = pageEl.querySelector('#singleNoGasReason_' + instanceId)?.value.trim();
+                    if (reason) core.push(`经排查无气原因为${reason}`);
+                }
+                if (currentScene === '楼道内有燃气味') {
+                    const pipeRadio = document.querySelector(`input[name="corridorPipe_${instanceId}"]:checked`);
+                    if (pipeRadio) { core.push(pipeRadio.value === 'hasPipe' ? '楼道内有燃气管线' : '楼道内没有燃气管线'); }
+                }
+                if (type === PAGE_TYPES.DECO_SITE_CHECK) {
+                    const decoValve = pageEl.querySelector('#decoValveCheck_' + instanceId);
+                    if (decoValve && decoValve.checked) {
+                        const dn = pageEl.querySelector('#decoValveDN_' + instanceId).value;
+                        const hall = pageEl.querySelector('#decoHall_' + instanceId).value;
+                        const belt = pageEl.querySelector('#decoBelt_' + instanceId).value;
+                        const aff = pageEl.querySelector('#decoAffected_' + instanceId).value;
+                        core.push(`现场关闭引入口截门型号${dn}，现场为${hall}厅，一带${belt}，共影响${aff}户，已对接物业、社区。正在进行全面检测，同时制定复气方案`);
+                    }
+                }
+                if (type === PAGE_TYPES.FIRE_SITE_CHECK) {
+                    const fireScene = pageEl.querySelector('#fireSceneDesc_' + instanceId)?.value.trim();
+                    if (fireScene) core.push('现场情况：' + fireScene);
+                    const fireSafety = pageEl.querySelector('#fireSafetyCheck_' + instanceId);
+                    if (fireSafety && fireSafety.checked) core.push('工作人员正在进一步进行安全检查');
+                }
+                const manual = pageEl.querySelector('#manualSite_' + instanceId).value.trim();
+                let finalParts = [];
+                if (header.length) finalParts.push(header.join('，'));
+                if (core.length) finalParts.push(core.map(p => p.endsWith('。') ? p : p + '。').join(''));
+                if (manual) finalParts.push(manual);
+                if (!finalParts.length) { alert("请填写至少一项内容"); return; }
+                let finalText = finalParts.join('，');
+                if (!finalText.endsWith('。')) finalText += '。';
+                const final = generateFinalReply(type, finalText, finalPage);
+                if (final) showPreview(final, instanceId);
+            };
+            pageEl.querySelector('.clearSiteBtn').onclick = () => {
+                staffs = []; renderStaff();
+                pageEl.querySelector('#arrivalTime_' + instanceId).value = '';
+                detectorSelect.value = ''; detectorValueArea.style.display = 'none'; detectorValueArea.innerHTML = '';
+                pageEl.querySelector('#hasGasConcentration_' + instanceId).value = '';
+                pageEl.querySelectorAll('.tempMeasure').forEach(cb => cb.checked = false);
+                pageEl.querySelector('#otherMeasureCheck_' + instanceId).checked = false;
+                pageEl.querySelector('#otherMeasureInput_' + instanceId).style.display = 'none';
+                pageEl.querySelector('#otherMeasureText_' + instanceId).value = '';
+                pageEl.querySelector('#manualSite_' + instanceId).value = '';
+                hidePreview(instanceId);
+            };
+        } else if (type === PAGE_TYPES.REPAIR) {
+            pageEl.querySelector('.genRepairBtn').onclick = () => {
+                const text = pageEl.querySelector('#repairDesc_' + instanceId).value.trim();
+                if (!text) { alert("请填写维修记录"); return; }
+                const final = generateFinalReply(type, `维修记录：${text}`, finalPage);
+                if (final) showPreview(final, instanceId);
+            };
+            pageEl.querySelector('.clearRepairBtn').onclick = () => { pageEl.querySelector('#repairDesc_' + instanceId).value = ''; hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.PRESSURE) {
+            let staffs = [];
+            const staffContainer = pageEl.querySelector('#pressureStaffContainer_' + instanceId);
+            const addStaffBtn = pageEl.querySelector('.addPressStaffBtn');
+            function renderStaff() {
+                staffContainer.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join('');
+                staffContainer.querySelectorAll('.staffInput').forEach((inp, i) => inp.oninput = () => staffs[i] = inp.value);
+                staffContainer.querySelectorAll('.delStaff').forEach((btn, i) => btn.onclick = () => { staffs.splice(i, 1); renderStaff(); });
+            }
+            addStaffBtn.onclick = () => { staffs.push(''); renderStaff(); };
+            renderStaff();
+
+            const instrumentSelect = pageEl.querySelector('#detectorInstrument_' + instanceId);
+            const otherDetectorArea = pageEl.querySelector('#otherDetectorNameArea_' + instanceId);
+            const detectorPartsArea = pageEl.querySelector('#detectorPartsArea_' + instanceId);
+            instrumentSelect.onchange = () => { const val = instrumentSelect.value; detectorPartsArea.style.display = val ? 'block' : 'none'; otherDetectorArea.style.display = val === '其他' ? 'block' : 'none'; };
+            const xpOtherCheck = pageEl.querySelector('#xp3110OtherCheck_' + instanceId);
+            const xpOtherInput = pageEl.querySelector('#xp3110OtherInput_' + instanceId);
+            xpOtherCheck.onchange = () => xpOtherInput.style.display = xpOtherCheck.checked ? 'block' : 'none';
+
+            // 用气设备通用函数（挂压页内部定义）
+            function createDeviceData(type) { return { type, brand: '', date: '', pipeType: '金属包覆管', pipeOther: '', checkedKeys: new Set(), changeOther: '' }; }
+            function getDeviceTypeLabel(type) { if (type === 'stove') return '灶具'; if (type === 'waterHeater') return '热水器'; if (type === 'wallHeater') return '壁挂炉'; if (type === 'otherDevice') return '其他用气设备'; return '设备'; }
+            function getDevicePrefix(type) { if (type === 'stove') return '灶具'; if (type === 'waterHeater') return '热水器'; if (type === 'wallHeater') return '壁挂炉'; return ''; }
+            const PIPE_OPTIONS = ['金属包覆管', '金属波纹管', '长寿命胶管', '非标软管', '其他'];
+            function getCheckboxOptions(type) {
+                if (type === 'stove') return [
+                    { key: 'opt3', text: '灶具未超过8年' }, { key: 'opt4', text: '灶具超过8年，用户同意更换灶具，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt5', text: '灶具超过8年，用户拒绝加堵，现场已告知用户隐患风险，待用户更换灶具后，联系属地燃气服务中心，上门安装' },
+                    { key: 'opt6', text: '灶上无聚能环' }, { key: 'opt7', text: '灶上加装聚能环，告知用户聚能环使用危害，现场已移除' }, { key: 'opt8', text: '灶上具备熄火保护' },
+                    { key: 'opt9', text: '灶上没有熄火保护，用户同意更换灶具，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt10', text: '灶上没有熄火保护，用户拒绝加堵，已关闭用户家表前截门，张贴停气提示贴，待用户更换灶具后，联系属地燃气服务中心，上门安装' },
+                ];
+                if (type === 'waterHeater') return [
+                    { key: 'opt3', text: '热水器未超过8年' }, { key: 'opt4', text: '热水器超过8年，用户同意更换热水器，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt5', text: '热水器超过8年，用户拒绝加堵，现场已告知用户隐患风险，待用户更换热水器后，联系属地燃气服务中心' },
+                    { key: 'opt6', text: '热水器烟道伸出室外' }, { key: 'opt7', text: '热水器烟道未伸出室外，已关闭用户家表前截门，张贴停气提示贴，待用户整改完成后，联系属地燃气服务中心' },
+                ];
+                if (type === 'wallHeater') return [
+                    { key: 'opt3', text: '壁挂炉未超过8年' }, { key: 'opt4', text: '壁挂炉超过8年，用户同意更换壁挂炉，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt5', text: '壁挂炉超过8年，用户拒绝加堵，现场已告知用户隐患风险，待用户更换壁挂炉后，联系属地燃气服务中心' },
+                    { key: 'opt6', text: '壁挂炉烟道伸出室外' }, { key: 'opt7', text: '壁挂炉烟道未伸出室外，已关闭用户家表前截门，张贴停气提示贴，待用户整改完成后，联系属地燃气服务中心' },
+                ];
+                return [];
+            }
+            function getChangeOptions(type) {
+                return [
+                    { key: 'ch12', text: '更换连接管，现场关闭对应阀门，告知安全风险，经用户同意现场更换为金属包覆管' },
+                    { key: 'ch13', text: '更换连接管，户内非标软管存在安全隐患，现场关闭对应阀门，已现场告知整改要求，用户拒绝更换，现场张贴严重隐患提示贴' },
+                    { key: 'ch14', text: '更换连接管，上门排查发现非标软管被装修包封遮挡，无法现场整改，现场关闭对应阀门，告知用户隐患风险，张贴严重隐患提示贴，告知用户拆除包封后预约上门处理' },
+                    { key: 'ch15', text: '更换连接管，', hasInput: true, placeholder: '其他措施' },
+                ];
+            }
+
+            let devices = [];
+            const deviceContainer = pageEl.querySelector('#gasDeviceList_' + instanceId);
+            function renderDevices() {
+                let html = '';
+                devices.forEach((dev, i) => {
+                    const label = getDeviceTypeLabel(dev.type); const prefix = getDevicePrefix(dev.type);
+                    const cbOpts = getCheckboxOptions(dev.type); const chOpts = getChangeOptions(dev.type);
+                    html += `<div class="device-card"><div class="device-header">${label} #${i+1} <button class="small danger delDeviceBtn" data-index="${i}">删除</button></div>`;
+                    if (dev.type !== 'otherDevice') {
+                        html += `<div class="device-option-row"><input type="checkbox" class="dev-brand-check" data-index="${i}" ${dev.brand?'checked':''}> <span>${prefix}品牌为</span><input type="text" class="dev-brand-input device-inline-input" data-index="${i}" value="${dev.brand||''}" placeholder="品牌名称" style="width:120px;"></div>`;
+                        html += `<div class="device-option-row"><input type="checkbox" class="dev-date-check" data-index="${i}" ${dev.date?'checked':''}> <span>${prefix}出厂日期为</span><input type="text" class="dev-date-input device-inline-input" data-index="${i}" value="${dev.date||''}" placeholder="例如：2016年10月31日" style="width:180px;"></div>`;
+                    } else {
+                        html += `<div class="device-option-row"><span>设备名称：</span><input type="text" class="dev-other-name device-inline-input" data-index="${i}" value="${dev.brand||''}" placeholder="请输入设备名称" style="width:200px;"></div>`;
+                    }
+                    cbOpts.forEach(opt => { html += `<div class="device-option-row"><input type="checkbox" class="dev-cb" data-index="${i}" data-key="${opt.key}" ${dev.checkedKeys.has(opt.key)?'checked':''}> <span>${opt.text}</span></div>`; });
+                    if (dev.type !== 'otherDevice') {
+                        html += `<div class="device-option-row"><span>${prefix}连接管为</span><select class="dev-pipe-select device-inline-select" data-index="${i}">${PIPE_OPTIONS.map(p => `<option value="${p}" ${dev.pipeType===p?'selected':''}>${p}</option>`).join('')}</select><input type="text" class="dev-pipe-other device-inline-input" data-index="${i}" value="${dev.pipeOther||''}" placeholder="请输入连接管名称" style="display:${dev.pipeType==='其他'?'inline':'none'}; width:140px;"></div>`;
+                    } else {
+                        html += `<div class="device-option-row"><span>连接软管为</span><select class="dev-pipe-select device-inline-select" data-index="${i}">${PIPE_OPTIONS.map(p => `<option value="${p}" ${dev.pipeType===p?'selected':''}>${p}</option>`).join('')}</select><input type="text" class="dev-pipe-other device-inline-input" data-index="${i}" value="${dev.pipeOther||''}" placeholder="请输入连接管名称" style="display:${dev.pipeType==='其他'?'inline':'none'}; width:140px;"></div>`;
+                    }
+                    chOpts.forEach(opt => {
+                        if (opt.hasInput) {
+                            html += `<div class="device-option-row"><input type="checkbox" class="dev-cb" data-index="${i}" data-key="${opt.key}" ${dev.checkedKeys.has(opt.key)?'checked':''}> <span>${opt.text}</span><input type="text" class="dev-change-other device-inline-input" data-index="${i}" value="${dev.changeOther||''}" placeholder="${opt.placeholder||'其他措施'}" style="width:200px;"></div>`;
+                        } else {
+                            html += `<div class="device-option-row"><input type="checkbox" class="dev-cb" data-index="${i}" data-key="${opt.key}" ${dev.checkedKeys.has(opt.key)?'checked':''}> <span>${opt.text}</span></div>`;
+                        }
+                    });
+                    html += `</div>`;
+                });
+                deviceContainer.innerHTML = html || '<div style="color:#999;font-size:0.85rem;">暂无设备，请点击下方按钮添加</div>';
+                deviceContainer.querySelectorAll('.delDeviceBtn').forEach(btn => { btn.onclick = () => { const idx = parseInt(btn.dataset.index); devices.splice(idx, 1); renderDevices(); }; });
+                deviceContainer.querySelectorAll('.dev-cb').forEach(cb => { cb.onchange = () => { const idx = parseInt(cb.dataset.index); const key = cb.dataset.key; if (cb.checked) devices[idx].checkedKeys.add(key); else devices[idx].checkedKeys.delete(key); }; });
+                deviceContainer.querySelectorAll('.dev-brand-check').forEach(cb => { cb.onchange = () => { const idx = parseInt(cb.dataset.index); if (!cb.checked) devices[idx].brand = ''; renderDevices(); }; });
+                deviceContainer.querySelectorAll('.dev-brand-input').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); devices[idx].brand = inp.value; }; });
+                deviceContainer.querySelectorAll('.dev-date-check').forEach(cb => { cb.onchange = () => { const idx = parseInt(cb.dataset.index); if (!cb.checked) devices[idx].date = ''; renderDevices(); }; });
+                deviceContainer.querySelectorAll('.dev-date-input').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); devices[idx].date = inp.value; }; });
+                deviceContainer.querySelectorAll('.dev-other-name').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); devices[idx].brand = inp.value; }; });
+                deviceContainer.querySelectorAll('.dev-pipe-select').forEach(sel => { sel.onchange = () => { const idx = parseInt(sel.dataset.index); devices[idx].pipeType = sel.value; if (sel.value !== '其他') devices[idx].pipeOther = ''; renderDevices(); }; });
+                deviceContainer.querySelectorAll('.dev-pipe-other').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); devices[idx].pipeOther = inp.value; }; });
+                deviceContainer.querySelectorAll('.dev-change-other').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); devices[idx].changeOther = inp.value; }; });
+            }
+            function collectDeviceText(dev) {
+                const parts = []; const prefix = getDevicePrefix(dev.type); const cbOpts = getCheckboxOptions(dev.type); const chOpts = getChangeOptions(dev.type);
+                if (dev.type !== 'otherDevice' && dev.brand) parts.push(`${prefix}品牌为${dev.brand}`);
+                if (dev.type === 'otherDevice' && dev.brand) parts.push(`设备名称${dev.brand}`);
+                if (dev.type !== 'otherDevice' && dev.date) parts.push(`${prefix}出厂日期为${dev.date}`);
+                cbOpts.forEach(opt => { if (dev.checkedKeys.has(opt.key)) parts.push(opt.text); });
+                const pipeDisplay = dev.pipeType === '其他' ? (dev.pipeOther || '其他') : dev.pipeType;
+                if (dev.type !== 'otherDevice') parts.push(`${prefix}连接管为${pipeDisplay}`);
+                else parts.push(`连接软管${pipeDisplay}`);
+                chOpts.forEach(opt => { if (dev.checkedKeys.has(opt.key)) { if (opt.hasInput) parts.push(opt.text + (dev.changeOther || '')); else parts.push(opt.text); } });
+                return parts.length ? parts.join('；') + '。' : '';
+            }
+
+            pageEl.querySelector('.addStoveBtn').onclick = () => { if (devices.filter(d => d.type === 'stove').length >= 10) return alert('灶具最多10台'); devices.push(createDeviceData('stove')); renderDevices(); };
+            pageEl.querySelector('.addWaterHeaterBtn').onclick = () => { if (devices.filter(d => d.type === 'waterHeater').length >= 10) return alert('热水器最多10台'); devices.push(createDeviceData('waterHeater')); renderDevices(); };
+            pageEl.querySelector('.addWallHeaterBtn').onclick = () => { if (devices.filter(d => d.type === 'wallHeater').length >= 10) return alert('壁挂炉最多10台'); devices.push(createDeviceData('wallHeater')); renderDevices(); };
+            pageEl.querySelector('.addOtherDeviceBtn').onclick = () => { if (devices.filter(d => d.type === 'otherDevice').length >= 10) return alert('其他用气设备最多10台'); devices.push(createDeviceData('otherDevice')); renderDevices(); };
+            renderDevices();
+
+            pageEl.querySelector('.genPressureBtn').onclick = () => {
+                let sentences = [];
+                const validStaffs = staffs.filter(s => s.trim());
+                let staffStr = validStaffs.length ? validStaffs.join('、') : '';
+                const inst = instrumentSelect.value;
+                let instStr = '';
+                if (inst) {
+                    let instName = inst === '其他' ? (pageEl.querySelector('#otherDetectorName_' + instanceId).value.trim() || '其他') : inst;
+                    let partsSelected = Array.from(pageEl.querySelectorAll('.xp3110Part:checked')).map(cb => cb.value);
+                    if (xpOtherCheck.checked && pageEl.querySelector('#xp3110OtherText_' + instanceId).value.trim()) partsSelected.push(pageEl.querySelector('#xp3110OtherText_' + instanceId).value.trim());
+                    if (partsSelected.length) instStr = `使用${instName}检测${partsSelected.join('、')}，屏显0%LEL，无燃气浓度`;
+                }
+                if (staffStr || instStr) sentences.push((staffStr ? staffStr + '，' : '') + instStr);
+                if (pageEl.querySelector('#pressureTestCheck_' + instanceId).checked) {
+                    const pos = pageEl.querySelector('#pressureTestPos_' + instanceId).value.trim();
+                    const time = pageEl.querySelector('#pressureTestTime_' + instanceId).value.trim();
+                    const val = pageEl.querySelector('#pressureTestValue_' + instanceId).value.trim();
+                    if (pos && time && val) sentences.push(`在${pos}进行压力测试，挂压观测${time}分钟，无压降，压力值${val}帕，挂压合格`);
+                }
+                const mb = pageEl.querySelector('#meterBrand_' + instanceId).value.trim();
+                const mr = pageEl.querySelector('#meterReading_' + instanceId).value.trim();
+                const rem = pageEl.querySelector('#meterRemain_' + instanceId).value.trim();
+                if (mb || mr || rem) { let meterParts = []; if (mb) meterParts.push('用户表具品牌：' + mb); if (mr) meterParts.push('表底数：' + mr); if (rem) meterParts.push('余量：' + rem); sentences.push(meterParts.join('，')); }
+                devices.forEach(dev => { const txt = collectDeviceText(dev); if (txt) sentences.push(txt); });
+                const issue = pageEl.querySelector('#issueSource_' + instanceId).value.trim(); if (issue) sentences.push('异味来源为' + issue);
+                if (pageEl.querySelector('#safetyCheckRecord_' + instanceId).checked) sentences.push('已进行安全检查，录入临时巡检系统');
+                if (pageEl.querySelector('#safetyPromoMsg_' + instanceId).checked) sentences.push('对用户进行安全宣传，禁止私拆私改，已留燃气公司电话');
+                const sig = pageEl.querySelector('#signature_' + instanceId).value;
+                if (sig === '是') sentences.push('开具巡检告知单，用户签字认可'); else if (sig === '否') sentences.push('开具巡检告知单，用户拒签');
+                if (pageEl.querySelector('#teamDepart_' + instanceId).checked) sentences.push('车组撤离现场');
+                const manual = pageEl.querySelector('#manualPressure_' + instanceId).value.trim(); if (manual) sentences.push(manual);
+                if (!sentences.length) { alert("请至少填写一项"); return; }
+                let finalText = sentences.join('。'); if (finalText.slice(-1) !== '。') finalText += '。';
+                const final = generateFinalReply(type, finalText, finalPage);
+                if (final) showPreview(final, instanceId);
+            };
+            pageEl.querySelector('.clearPressureBtn').onclick = () => {
+                staffs = []; renderStaff(); devices = []; renderDevices();
+                ['meterBrand','meterReading','meterRemain','pressureTestPos','pressureTestTime','pressureTestValue','issueSource','manualPressure'].forEach(id => { const el = pageEl.querySelector('#' + id + '_' + instanceId); if (el) el.value = ''; });
+                instrumentSelect.value = ''; detectorPartsArea.style.display = 'none'; otherDetectorArea.style.display = 'none';
+                xpOtherCheck.checked = false; xpOtherInput.style.display = 'none';
+                pageEl.querySelector('#pressureTestCheck_' + instanceId).checked = false;
+                pageEl.querySelector('#safetyCheckRecord_' + instanceId).checked = false;
+                pageEl.querySelector('#safetyPromoMsg_' + instanceId).checked = false;
+                pageEl.querySelector('#signature_' + instanceId).value = '';
+                pageEl.querySelector('#teamDepart_' + instanceId).checked = false;
+                hidePreview(instanceId);
+            };
+        } else if (type === PAGE_TYPES.MULTI_REASON) {
+            let staffs = [];
+            const staffContainer = pageEl.querySelector('#multiStaffContainer_' + instanceId);
+            const addBtn = pageEl.querySelector('.addMultiStaffBtn');
+            function renderStaff() {
+                staffContainer.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join('');
+                staffContainer.querySelectorAll('.staffInput').forEach((inp, i) => inp.oninput = () => staffs[i] = inp.value);
+                staffContainer.querySelectorAll('.delStaff').forEach((btn, i) => btn.onclick = () => { staffs.splice(i, 1); renderStaff(); });
+            }
+            addBtn.onclick = () => { staffs.push(''); renderStaff(); };
+            renderStaff();
+            const instSelect = pageEl.querySelector('#multiInstrument_' + instanceId);
+            const otherArea = pageEl.querySelector('#multiOtherInstrumentArea_' + instanceId);
+            instSelect.onchange = () => { otherArea.style.display = instSelect.value === '其他' ? 'block' : 'none'; };
+            pageEl.querySelector('.genMultiReasonBtn').onclick = () => {
+                let parts = [];
+                const validStaffs = staffs.filter(s => s.trim());
+                if (validStaffs.length) parts.push(validStaffs.join('、') + '已进入用户家中');
+                const instVal = instSelect.value;
+                if (instVal) { let instName = instVal === '其他' ? (pageEl.querySelector('#multiOtherInstrumentName_' + instanceId).value.trim() || '其他') : instVal; parts.push(`使用${instName}检测环境数值合格`); }
+                const reasonRadio = pageEl.querySelector(`input[name="multiReason_${instanceId}"]:checked`);
+                if (reasonRadio) {
+                    let reasonText = '';
+                    if (reasonRadio.value === 'userClose') { const room = pageEl.querySelector('#multiUserRoom_' + instanceId).value.trim(); reasonText = (room || '用户') + '误关分段'; }
+                    else if (reasonRadio.value === 'valveCut') {
+                        const pos = pageEl.querySelector('#multiValvePos_' + instanceId).value.trim() || '引入口';
+                        const size = pageEl.querySelector('#multiPipeSize_' + instanceId).value.trim() || 'DN80';
+                        const factory = pageEl.querySelector('#multiValveFactory_' + instanceId).value.trim() || '利水';
+                        reasonText = `${pos}切断阀切断，管径为${size}，切断阀厂家为${factory}`;
+                    } else if (reasonRadio.value === 'other') { reasonText = pageEl.querySelector('#multiReasonOther_' + instanceId).value.trim(); }
+                    if (reasonText) parts.push('现场情况为' + reasonText);
+                }
+                if (pageEl.querySelector('#multiPlanCheck_' + instanceId).checked) parts.push('同步制订复气方案，正在准备复气');
+                if (parts.length) { const final = generateFinalReply(type, parts.join('，') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert("请至少填写一项内容");
+            };
+            pageEl.querySelector('.clearMultiReasonBtn').onclick = () => { staffs = []; renderStaff(); instSelect.value = ''; otherArea.style.display = 'none'; pageEl.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false); pageEl.querySelector('#multiPlanCheck_' + instanceId).checked = false; hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.RESTORE) {
+            let staffs = [];
+            const staffContainer = pageEl.querySelector('#restoreStaffContainer_' + instanceId);
+            const addBtn = pageEl.querySelector('.addRestoreStaffBtn');
+            function renderStaff() {
+                staffContainer.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join('');
+                staffContainer.querySelectorAll('.staffInput').forEach((inp, i) => inp.oninput = () => staffs[i] = inp.value);
+                staffContainer.querySelectorAll('.delStaff').forEach((btn, i) => btn.onclick = () => { staffs.splice(i, 1); renderStaff(); });
+            }
+            addBtn.onclick = () => { staffs.push(''); renderStaff(); };
+            renderStaff();
+            pageEl.querySelector('.genRestoreBtn').onclick = () => {
+                let parts = [];
+                const validStaffs = staffs.filter(s => s.trim());
+                if (validStaffs.length) parts.push(validStaffs.join('、'));
+                const pos = pageEl.querySelector('#restorePos_' + instanceId).value.trim() || '1810';
+                const time = pageEl.querySelector('#restoreTime_' + instanceId).value.trim() || '15分钟';
+                const pressure = pageEl.querySelector('#restorePressure_' + instanceId).value.trim() || '7630';
+                parts.push(`在${pos}挂压${time}，${pressure}帕无压降`);
+                const actionRadio = pageEl.querySelector(`input[name="restoreAction_${instanceId}"]:checked`);
+                if (actionRadio) {
+                    if (actionRadio.value === 'other') { const other = pageEl.querySelector('#restoreActionOther_' + instanceId).value.trim(); if (other) parts.push(other); }
+                    else if (actionRadio.value === 'openSegment') parts.push('缓慢开启分段截门，置换合格后，恢复放散点位，漏气检测合格，准备逐户点火');
+                    else if (actionRadio.value === 'liftValve') parts.push('提起切断阀，置换合格后，恢复放散点位，漏气检测合格，准备逐户点火');
+                }
+                if (parts.length) { const final = generateFinalReply(type, parts.join('，') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert("请填写必要信息");
+            };
+            pageEl.querySelector('.clearRestoreBtn').onclick = () => { staffs = []; renderStaff(); pageEl.querySelector('#restorePos_' + instanceId).value = ''; pageEl.querySelector('#restoreTime_' + instanceId).value = ''; pageEl.querySelector('#restorePressure_' + instanceId).value = ''; pageEl.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false); hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.FINAL_REPORT) {
+            let staffs = [];
+            const staffContainer = pageEl.querySelector('#finalStaffContainer_' + instanceId);
+            const addBtn = pageEl.querySelector('.addFinalStaffBtn');
+            function renderStaff() {
+                staffContainer.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join('');
+                staffContainer.querySelectorAll('.staffInput').forEach((inp, i) => inp.oninput = () => staffs[i] = inp.value);
+                staffContainer.querySelectorAll('.delStaff').forEach((btn, i) => btn.onclick = () => { staffs.splice(i, 1); renderStaff(); });
+            }
+            addBtn.onclick = () => { staffs.push(''); renderStaff(); };
+            renderStaff();
+            pageEl.querySelector('.genFinalBtn').onclick = () => {
+                let parts = [];
+                const validStaffs = staffs.filter(s => s.trim());
+                if (validStaffs.length) parts.push(validStaffs.join('、'));
+                if (pageEl.querySelector('#finalRestore_' + instanceId).checked) {
+                    const hall = pageEl.querySelector('#finalHall_' + instanceId).value.trim() || '10号厅';
+                    const aff = pageEl.querySelector('#finalAffected_' + instanceId).value.trim() || '9';
+                    const succ = pageEl.querySelector('#finalSuccess_' + instanceId).value.trim() || '2';
+                    const rooms = pageEl.querySelector('#finalSuccessRooms_' + instanceId).value.trim() || '1410和1810';
+                    parts.push(`已为${hall}住户逐户进行复气，共影响${aff}户，复气成功${succ}户，分别为${rooms}，其余用户家中无人`);
+                }
+                if (pageEl.querySelector('#finalNotifyUser_' + instanceId).checked) { const room = pageEl.querySelector('#finalNotifyRoom_' + instanceId).value.trim() || '1410'; parts.push(`已告知${room}用户请勿擅自关闭分段阀门，并同步告知物业，预留中心联系方式，请物业在业主群协助告知其他用户`); }
+                if (pageEl.querySelector('#finalNotifyProperty_' + instanceId).checked) parts.push('已告知物业请勿擅动切断阀，定期找厂家维护，预留中心联系方式，请物业在业主群协助告知其他用户');
+                if (pageEl.querySelector('#finalSafety_' + instanceId).checked) { const team = pageEl.querySelector('#finalTeam_' + instanceId).value.trim() || '车组'; parts.push(`对用户和物业进行安全宣传，禁止私拆私改，以及自闭阀使用方法，物业签字认可后${team}撤离现场`); }
+                const manual = pageEl.querySelector('#finalManual_' + instanceId).value.trim(); if (manual) parts.push(manual);
+                if (parts.length) { const final = generateFinalReply(type, parts.join('，') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert("请至少选择一项终报内容");
+            };
+            pageEl.querySelector('.clearFinalBtn').onclick = () => { staffs = []; renderStaff(); pageEl.querySelectorAll('input[type="text"]').forEach(i => i.value = ''); pageEl.querySelectorAll('.finalItem').forEach(cb => cb.checked = false); pageEl.querySelector('#finalManual_' + instanceId).value = ''; hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.DECO_DISPOSE) {
+            let staffs = [];
+            const container = pageEl.querySelector('#decoDispStaffContainer_' + instanceId);
+            const addBtn = pageEl.querySelector('.addDecoDispStaffBtn');
+            function render() { container.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join(''); }
+            addBtn.onclick = () => { staffs.push(''); render(); };
+            render();
+            const instSel = pageEl.querySelector('#decoDispInstrument_' + instanceId);
+            const otherSpan = pageEl.querySelector('#decoDispOtherInstrumentSpan_' + instanceId);
+            instSel.onchange = () => { otherSpan.style.display = instSel.value === '其他' ? 'inline' : 'none'; };
+            pageEl.querySelector('.genDecoDispBtn').onclick = () => {
+                let parts = [];
+                const valid = staffs.filter(s => s.trim());
+                if (valid.length) parts.push(valid.join('、'));
+                const plug = pageEl.querySelector('#decoDispPlugCheck_' + instanceId);
+                if (plug && plug.checked) { let inst = instSel.value === '其他' ? (pageEl.querySelector('#decoDispOtherInstrument_' + instanceId).value.trim() || '其他') : instSel.value; parts.push(`对装修砸断对丝处进行加堵处理，使用${inst}检测加堵接口处，无燃气浓度`); }
+                const plan = pageEl.querySelector('#decoDispRestorePlan_' + instanceId);
+                if (plan && plan.checked) parts.push('现准备按照复气方案进行复气');
+                if (parts.length) { const final = generateFinalReply(type, parts.join('，') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert('请至少选择一项');
+            };
+            pageEl.querySelector('.clearDecoDispBtn').onclick = () => { staffs = []; render(); pageEl.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false); hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.DECO_FINAL) {
+            let staffs = [];
+            const container = pageEl.querySelector('#decoFinalStaffContainer_' + instanceId);
+            const addBtn = pageEl.querySelector('.addDecoFinalStaffBtn');
+            function render() { container.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join(''); }
+            addBtn.onclick = () => { staffs.push(''); render(); };
+            render();
+            pageEl.querySelector('#decoFinalInst1_' + instanceId).onchange = function() { pageEl.querySelector('#decoFinalOtherInst1_' + instanceId).style.display = this.value === '其他' ? 'inline' : 'none'; };
+            pageEl.querySelector('#decoFinalInst2_' + instanceId).onchange = function() { pageEl.querySelector('#decoFinalOtherInst2_' + instanceId).style.display = this.value === '其他' ? 'inline' : 'none'; };
+            pageEl.querySelector('.genDecoFinalBtn').onclick = () => {
+                let parts = [];
+                const valid = staffs.filter(s => s.trim());
+                if (valid.length) parts.push(valid.join('、'));
+                const d1 = pageEl.querySelector('#decoFinalDetect_' + instanceId);
+                if (d1 && d1.checked) {
+                    let i1 = pageEl.querySelector('#decoFinalInst1_' + instanceId).value; if (i1 === '其他') i1 = pageEl.querySelector('#decoFinalOtherInst1Text_' + instanceId).value.trim() || '其他';
+                    let i2 = pageEl.querySelector('#decoFinalInst2_' + instanceId).value; if (i2 === '其他') i2 = pageEl.querySelector('#decoFinalOtherInst2Text_' + instanceId).value.trim() || '其他';
+                    parts.push(`现场使用${i1}检测数值合格，现场为装修砸断对丝，对装修砸断对丝处进行加堵处理，使用${i2}检测加堵接口处，无燃气浓度`);
+                }
+                if (pageEl.querySelector('#decoFinalRestore_' + instanceId).checked) {
+                    const h = pageEl.querySelector('#decoFinalHall_' + instanceId).value;
+                    const a = pageEl.querySelector('#decoFinalAffected_' + instanceId).value;
+                    const s = pageEl.querySelector('#decoFinalSuccess_' + instanceId).value;
+                    const r = pageEl.querySelector('#decoFinalRooms_' + instanceId).value;
+                    parts.push(`为${h}号厅住户逐户进行复气，共影响${a}户，复气成功${s}户，分别为${r}，其余用户家中无人`);
+                }
+                if (pageEl.querySelector('#decoFinalEnforce_' + instanceId).checked) parts.push('施工破坏一事已与属地执法队进行对接');
+                if (pageEl.querySelector('#decoFinalSafe1_' + instanceId).checked) parts.push('已对用户进行安全宣传，禁止私拆私改，已留燃气公司电话，开具巡检告知单，用户签字认可');
+                if (pageEl.querySelector('#decoFinalSafe2_' + instanceId).checked) parts.push('同步告知物业，预留中心联系方式，请物业在业主群协助告知其他用户');
+                if (pageEl.querySelector('#decoFinalSafe3_' + instanceId).checked) parts.push('对用户和物业进行安全宣传，禁止私拆私改，以及自闭阀使用方法，物业签字认可');
+                if (pageEl.querySelector('#decoFinalDepart_' + instanceId).checked) { const t = pageEl.querySelector('#decoFinalTeam_' + instanceId).value; parts.push(`${t}撤离现场`); }
+                if (parts.length) { const final = generateFinalReply(type, parts.join('，') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert('请至少选择一项');
+            };
+            pageEl.querySelector('.clearDecoFinalBtn').onclick = () => { staffs = []; render(); pageEl.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false); hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.FIRE_CONTACT) {
+            pageEl.querySelector('.genFireContactBtn').onclick = () => {
+                const status = document.querySelector(`input[name="fireContactStatus_${instanceId}"]:checked`);
+                if (!status) { alert('请选择联系状态'); return; }
+                let statText = status.value === 'connected' ? '已联系上用户' : status.value === 'unconnected' ? '未联系上用户' : '已联系物业现场配合';
+                const target = pageEl.querySelector('#fireContactTarget_' + instanceId).value;
+                let advices = Array.from(pageEl.querySelectorAll('.fireAdviceCheck:checked')).map(c => c.value);
+                const otherCheck = pageEl.querySelector('#fireAdviceOtherCheck_' + instanceId);
+                if (otherCheck && otherCheck.checked) advices.push(pageEl.querySelector('#fireAdviceOtherText_' + instanceId).value.trim());
+                let adviceText = advices.length ? `告知${target}` + advices.join('，') : '';
+                const staff = pageEl.querySelector('#fireStaffName_' + instanceId).value.trim();
+                const min = pageEl.querySelector('#fireArrivalMinutes_' + instanceId).value;
+                let arrival = min ? `预计${min}分钟到达现场` : '';
+                let parts = [statText];
+                if (adviceText) parts.push(adviceText);
+                let rear = [staff, arrival].filter(v => v).join('，');
+                let full = parts.join('，');
+                if (rear) full += '。' + rear;
+                const final = generateFinalReply(type, full, finalPage);
+                if (final) showPreview(final, instanceId);
+            };
+            pageEl.querySelector('.clearFireContactBtn').onclick = () => { pageEl.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false); hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.FIRE_DISPOSE) {
+            let staffs = [];
+            const container = pageEl.querySelector('#fireDispStaffContainer_' + instanceId);
+            const addBtn = pageEl.querySelector('.addFireDispStaffBtn');
+            function render() { container.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join(''); }
+            addBtn.onclick = () => { staffs.push(''); render(); };
+            render();
+            const instSel = pageEl.querySelector('#fireDispInstrument_' + instanceId);
+            instSel.onchange = () => { pageEl.querySelector('#fireDispOtherInstSpan_' + instanceId).style.display = instSel.value === '其他' ? 'inline' : 'none'; };
+            document.querySelector(`input[name="fireDispConc_${instanceId}"][value="has"]`).onchange = () => { pageEl.querySelector('#fireDispConcValueArea_' + instanceId).style.display = 'block'; };
+            document.querySelector(`input[name="fireDispConc_${instanceId}"][value="none"]`).onchange = () => { pageEl.querySelector('#fireDispConcValueArea_' + instanceId).style.display = 'none'; };
+            pageEl.querySelector('.genFireDispBtn').onclick = () => {
+                let parts = [];
+                const valid = staffs.filter(s => s.trim());
+                if (valid.length) parts.push(valid.join('、'));
+                const measure = pageEl.querySelector('#fireDispMeasure_' + instanceId).value.trim();
+                if (measure) parts.push('处置措施为' + measure);
+                const pos = pageEl.querySelector('#fireDispPosition_' + instanceId).value.trim();
+                if (pos) parts.push('过火位置：' + pos);
+                const inst = instSel.value;
+                if (inst) { let iname = inst === '其他' ? (pageEl.querySelector('#fireDispOtherInst_' + instanceId).value.trim() || '其他') : inst; parts.push('使用' + iname); }
+                const positions = Array.from(pageEl.querySelectorAll('.fireDispPos:checked')).map(c => c.value);
+                if (pageEl.querySelector('#fireDispPosOtherCheck_' + instanceId).checked) positions.push(pageEl.querySelector('#fireDispPosOtherText_' + instanceId).value.trim());
+                if (positions.length) parts.push('检测' + positions.join('、'));
+                const concRadio = document.querySelector(`input[name="fireDispConc_${instanceId}"]:checked`);
+                if (concRadio) {
+                    if (concRadio.value === 'none') parts.push('无燃气浓度');
+                    else { const val = pageEl.querySelector('#fireDispConcValue_' + instanceId).value.trim(); const unit = pageEl.querySelector('#fireDispConcUnit_' + instanceId).value; parts.push(`有燃气浓度，浓度值为${val}${unit}`); }
+                }
+                if (parts.length) { const final = generateFinalReply(type, parts.join('，') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert('请至少填写一项');
+            };
+            pageEl.querySelector('.clearFireDispBtn').onclick = () => { staffs = []; render(); pageEl.querySelectorAll('input[type="text"]').forEach(i => i.value = ''); hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.FIRE_FINAL) {
+            // ========== 着火终报页用气设备完整实现 ==========
+            let staffs = [];
+            const staffContainer = pageEl.querySelector('#fireFinalStaffContainer_' + instanceId);
+            const addStaffBtn = pageEl.querySelector('.addFireFinalStaffBtn');
+            function renderStaff() {
+                staffContainer.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join('');
+                staffContainer.querySelectorAll('.staffInput').forEach((inp, i) => inp.oninput = () => staffs[i] = inp.value);
+                staffContainer.querySelectorAll('.delStaff').forEach((btn, i) => btn.onclick = () => { staffs.splice(i, 1); renderStaff(); });
+            }
+            addStaffBtn.onclick = () => { staffs.push(''); renderStaff(); };
+            renderStaff();
+
+            // 用气设备相关函数（在分支内重新定义）
+            const PIPE_OPTIONS = ['金属包覆管', '金属波纹管', '长寿命胶管', '非标软管', '其他'];
+            function createDeviceData(type) { return { type, brand: '', date: '', pipeType: '金属包覆管', pipeOther: '', checkedKeys: new Set(), changeOther: '' }; }
+            function getDeviceTypeLabel(type) { if (type === 'stove') return '灶具'; if (type === 'waterHeater') return '热水器'; if (type === 'wallHeater') return '壁挂炉'; if (type === 'otherDevice') return '其他用气设备'; return '设备'; }
+            function getDevicePrefix(type) { if (type === 'stove') return '灶具'; if (type === 'waterHeater') return '热水器'; if (type === 'wallHeater') return '壁挂炉'; return ''; }
+            function getCheckboxOptions(type) {
+                if (type === 'stove') return [
+                    { key: 'opt3', text: '灶具未超过8年' }, { key: 'opt4', text: '灶具超过8年，用户同意更换灶具，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt5', text: '灶具超过8年，用户拒绝加堵，现场已告知用户隐患风险，待用户更换灶具后，联系属地燃气服务中心，上门安装' },
+                    { key: 'opt6', text: '灶上无聚能环' }, { key: 'opt7', text: '灶上加装聚能环，告知用户聚能环使用危害，现场已移除' }, { key: 'opt8', text: '灶上具备熄火保护' },
+                    { key: 'opt9', text: '灶上没有熄火保护，用户同意更换灶具，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt10', text: '灶上没有熄火保护，用户拒绝加堵，已关闭用户家表前截门，张贴停气提示贴，待用户更换灶具后，联系属地燃气服务中心，上门安装' },
+                ];
+                if (type === 'waterHeater') return [
+                    { key: 'opt3', text: '热水器未超过8年' }, { key: 'opt4', text: '热水器超过8年，用户同意更换热水器，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt5', text: '热水器超过8年，用户拒绝加堵，现场已告知用户隐患风险，待用户更换热水器后，联系属地燃气服务中心' },
+                    { key: 'opt6', text: '热水器烟道伸出室外' }, { key: 'opt7', text: '热水器烟道未伸出室外，已关闭用户家表前截门，张贴停气提示贴，待用户整改完成后，联系属地燃气服务中心' },
+                ];
+                if (type === 'wallHeater') return [
+                    { key: 'opt3', text: '壁挂炉未超过8年' }, { key: 'opt4', text: '壁挂炉超过8年，用户同意更换壁挂炉，现场已加堵，对加堵处进行检测，无漏气' }, { key: 'opt5', text: '壁挂炉超过8年，用户拒绝加堵，现场已告知用户隐患风险，待用户更换壁挂炉后，联系属地燃气服务中心' },
+                    { key: 'opt6', text: '壁挂炉烟道伸出室外' }, { key: 'opt7', text: '壁挂炉烟道未伸出室外，已关闭用户家表前截门，张贴停气提示贴，待用户整改完成后，联系属地燃气服务中心' },
+                ];
+                return [];
+            }
+            function getChangeOptions(type) {
+                return [
+                    { key: 'ch12', text: '更换连接管，现场关闭对应阀门，告知安全风险，经用户同意现场更换为金属包覆管' },
+                    { key: 'ch13', text: '更换连接管，户内非标软管存在安全隐患，现场关闭对应阀门，已现场告知整改要求，用户拒绝更换，现场张贴严重隐患提示贴' },
+                    { key: 'ch14', text: '更换连接管，上门排查发现非标软管被装修包封遮挡，无法现场整改，现场关闭对应阀门，告知用户隐患风险，张贴严重隐患提示贴，告知用户拆除包封后预约上门处理' },
+                    { key: 'ch15', text: '更换连接管，', hasInput: true, placeholder: '其他措施' },
+                ];
+            }
+
+            let fireDevices = [];
+            const fireDeviceContainer = pageEl.querySelector('#fireFinalDeviceList_' + instanceId);
+            function renderFireDevices() {
+                let html = '';
+                fireDevices.forEach((dev, i) => {
+                    const label = getDeviceTypeLabel(dev.type); const prefix = getDevicePrefix(dev.type);
+                    const cbOpts = getCheckboxOptions(dev.type); const chOpts = getChangeOptions(dev.type);
+                    html += `<div class="device-card"><div class="device-header">${label} #${i+1} <button class="small danger delFireDeviceBtn" data-index="${i}">删除</button></div>`;
+                    if (dev.type !== 'otherDevice') {
+                        html += `<div class="device-option-row"><input type="checkbox" class="fire-dev-brand-check" data-index="${i}" ${dev.brand?'checked':''}> <span>${prefix}品牌为</span><input type="text" class="fire-dev-brand-input device-inline-input" data-index="${i}" value="${dev.brand||''}" placeholder="品牌名称" style="width:120px;"></div>`;
+                        html += `<div class="device-option-row"><input type="checkbox" class="fire-dev-date-check" data-index="${i}" ${dev.date?'checked':''}> <span>${prefix}出厂日期为</span><input type="text" class="fire-dev-date-input device-inline-input" data-index="${i}" value="${dev.date||''}" placeholder="例如：2016年10月31日" style="width:180px;"></div>`;
+                    } else {
+                        html += `<div class="device-option-row"><span>设备名称：</span><input type="text" class="fire-dev-other-name device-inline-input" data-index="${i}" value="${dev.brand||''}" placeholder="请输入设备名称" style="width:200px;"></div>`;
+                    }
+                    cbOpts.forEach(opt => { html += `<div class="device-option-row"><input type="checkbox" class="fire-dev-cb" data-index="${i}" data-key="${opt.key}" ${dev.checkedKeys.has(opt.key)?'checked':''}> <span>${opt.text}</span></div>`; });
+                    if (dev.type !== 'otherDevice') {
+                        html += `<div class="device-option-row"><span>${prefix}连接管为</span><select class="fire-dev-pipe-select device-inline-select" data-index="${i}">${PIPE_OPTIONS.map(p => `<option value="${p}" ${dev.pipeType===p?'selected':''}>${p}</option>`).join('')}</select><input type="text" class="fire-dev-pipe-other device-inline-input" data-index="${i}" value="${dev.pipeOther||''}" placeholder="请输入连接管名称" style="display:${dev.pipeType==='其他'?'inline':'none'}; width:140px;"></div>`;
+                    } else {
+                        html += `<div class="device-option-row"><span>连接软管为</span><select class="fire-dev-pipe-select device-inline-select" data-index="${i}">${PIPE_OPTIONS.map(p => `<option value="${p}" ${dev.pipeType===p?'selected':''}>${p}</option>`).join('')}</select><input type="text" class="fire-dev-pipe-other device-inline-input" data-index="${i}" value="${dev.pipeOther||''}" placeholder="请输入连接管名称" style="display:${dev.pipeType==='其他'?'inline':'none'}; width:140px;"></div>`;
+                    }
+                    chOpts.forEach(opt => {
+                        if (opt.hasInput) {
+                            html += `<div class="device-option-row"><input type="checkbox" class="fire-dev-cb" data-index="${i}" data-key="${opt.key}" ${dev.checkedKeys.has(opt.key)?'checked':''}> <span>${opt.text}</span><input type="text" class="fire-dev-change-other device-inline-input" data-index="${i}" value="${dev.changeOther||''}" placeholder="${opt.placeholder||'其他措施'}" style="width:200px;"></div>`;
+                        } else {
+                            html += `<div class="device-option-row"><input type="checkbox" class="fire-dev-cb" data-index="${i}" data-key="${opt.key}" ${dev.checkedKeys.has(opt.key)?'checked':''}> <span>${opt.text}</span></div>`;
+                        }
+                    });
+                    html += `</div>`;
+                });
+                fireDeviceContainer.innerHTML = html || '<div style="color:#999;font-size:0.85rem;">暂无设备，请点击下方按钮添加</div>';
+                fireDeviceContainer.querySelectorAll('.delFireDeviceBtn').forEach(btn => { btn.onclick = () => { const idx = parseInt(btn.dataset.index); fireDevices.splice(idx, 1); renderFireDevices(); }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-cb').forEach(cb => { cb.onchange = () => { const idx = parseInt(cb.dataset.index); const key = cb.dataset.key; if (cb.checked) fireDevices[idx].checkedKeys.add(key); else fireDevices[idx].checkedKeys.delete(key); }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-brand-check').forEach(cb => { cb.onchange = () => { const idx = parseInt(cb.dataset.index); if (!cb.checked) fireDevices[idx].brand = ''; renderFireDevices(); }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-brand-input').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); fireDevices[idx].brand = inp.value; }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-date-check').forEach(cb => { cb.onchange = () => { const idx = parseInt(cb.dataset.index); if (!cb.checked) fireDevices[idx].date = ''; renderFireDevices(); }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-date-input').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); fireDevices[idx].date = inp.value; }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-other-name').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); fireDevices[idx].brand = inp.value; }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-pipe-select').forEach(sel => { sel.onchange = () => { const idx = parseInt(sel.dataset.index); fireDevices[idx].pipeType = sel.value; if (sel.value !== '其他') fireDevices[idx].pipeOther = ''; renderFireDevices(); }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-pipe-other').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); fireDevices[idx].pipeOther = inp.value; }; });
+                fireDeviceContainer.querySelectorAll('.fire-dev-change-other').forEach(inp => { inp.oninput = () => { const idx = parseInt(inp.dataset.index); fireDevices[idx].changeOther = inp.value; }; });
+            }
+            function collectFireDeviceText(dev) {
+                const parts = []; const prefix = getDevicePrefix(dev.type); const cbOpts = getCheckboxOptions(dev.type); const chOpts = getChangeOptions(dev.type);
+                if (dev.type !== 'otherDevice' && dev.brand) parts.push(`${prefix}品牌为${dev.brand}`);
+                if (dev.type === 'otherDevice' && dev.brand) parts.push(`设备名称${dev.brand}`);
+                if (dev.type !== 'otherDevice' && dev.date) parts.push(`${prefix}出厂日期为${dev.date}`);
+                cbOpts.forEach(opt => { if (dev.checkedKeys.has(opt.key)) parts.push(opt.text); });
+                const pipeDisplay = dev.pipeType === '其他' ? (dev.pipeOther || '其他') : dev.pipeType;
+                if (dev.type !== 'otherDevice') parts.push(`${prefix}连接管为${pipeDisplay}`);
+                else parts.push(`连接软管${pipeDisplay}`);
+                chOpts.forEach(opt => { if (dev.checkedKeys.has(opt.key)) { if (opt.hasInput) parts.push(opt.text + (dev.changeOther || '')); else parts.push(opt.text); } });
+                return parts.length ? parts.join('；') + '。' : '';
+            }
+
+            pageEl.querySelector('.addFireStoveBtn').onclick = () => { if (fireDevices.filter(d => d.type === 'stove').length >= 10) return alert('灶具最多10台'); fireDevices.push(createDeviceData('stove')); renderFireDevices(); };
+            pageEl.querySelector('.addFireWaterHeaterBtn').onclick = () => { if (fireDevices.filter(d => d.type === 'waterHeater').length >= 10) return alert('热水器最多10台'); fireDevices.push(createDeviceData('waterHeater')); renderFireDevices(); };
+            pageEl.querySelector('.addFireWallHeaterBtn').onclick = () => { if (fireDevices.filter(d => d.type === 'wallHeater').length >= 10) return alert('壁挂炉最多10台'); fireDevices.push(createDeviceData('wallHeater')); renderFireDevices(); };
+            pageEl.querySelector('.addFireOtherDeviceBtn').onclick = () => { if (fireDevices.filter(d => d.type === 'otherDevice').length >= 10) return alert('其他用气设备最多10台'); fireDevices.push(createDeviceData('otherDevice')); renderFireDevices(); };
+            renderFireDevices();
+
+            pageEl.querySelector('.genFireFinalBtn').onclick = () => {
+                let parts = [];
+                const validStaffs = staffs.filter(s => s.trim());
+                if (validStaffs.length) parts.push(validStaffs.join('、'));
+                if (pageEl.querySelector('#fireFinalReason_' + instanceId).checked) { const r = pageEl.querySelector('#fireFinalReasonText_' + instanceId).value.trim(); parts.push('已对用户家中进行全面检测，用户家中着火原因为：' + r); }
+                const mb = pageEl.querySelector('#fireFinalMeterBrand_' + instanceId).value.trim();
+                const mr = pageEl.querySelector('#fireFinalMeterReading_' + instanceId).value.trim();
+                const rem = pageEl.querySelector('#fireFinalMeterRemain_' + instanceId).value.trim();
+                if (mb || mr || rem) parts.push([mb && '用户表具品牌：' + mb, mr && '表底数：' + mr, rem && '余量：' + rem].filter(Boolean).join('，'));
+                fireDevices.forEach(dev => { const txt = collectFireDeviceText(dev); if (txt) parts.push(txt); });
+                if (pageEl.querySelector('#fireFinalSafetyRecord_' + instanceId).checked) parts.push('已进行安全检查，录入临时巡检系统');
+                if (pageEl.querySelector('#fireFinalSafetyPromo_' + instanceId).checked) parts.push('对用户进行安全宣传，禁止私拆私改，已留燃气公司电话');
+                if (pageEl.querySelector('#fireFinalNoRelation_' + instanceId).checked) parts.push('开具巡检告知单，此事件与燃气公司无关，用户签字认可');
+                if (pageEl.querySelector('#fireFinalDepart_' + instanceId).checked) { const t = pageEl.querySelector('#fireFinalTeam_' + instanceId).value; parts.push(t + '撤离现场'); }
+                const manual = pageEl.querySelector('#fireFinalManual_' + instanceId).value.trim();
+                if (manual) parts.push(manual);
+                if (parts.length) { const final = generateFinalReply(type, parts.join('，') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert('请至少填写一项');
+            };
+            pageEl.querySelector('.clearFireFinalBtn').onclick = () => { staffs = []; renderStaff(); fireDevices = []; renderFireDevices(); hidePreview(instanceId); };
+        } else if (type === PAGE_TYPES.SMELL_SOURCE_DETECT) {
+            let staffs = [], indoorRecords = [], doorRecords = [];
+            const staffContainer = pageEl.querySelector('#smellStaffContainer_' + instanceId);
+            pageEl.querySelector('.addSmellStaffBtn').onclick = () => { staffs.push(''); renderStaff(); };
+            function renderStaff() { staffContainer.innerHTML = staffs.map((s, i) => `<div class="dynamic-option-row"><input type="text" placeholder="姓名 职位" value="${s}" class="staffInput"><button class="small secondary delStaff">删除</button></div>`).join(''); }
+            renderStaff();
+            pageEl.querySelector('#smellIndoorCheck_' + instanceId).onchange = function() { pageEl.querySelector('#smellIndoorArea_' + instanceId).style.display = this.checked ? 'block' : 'none'; };
+            pageEl.querySelector('#smellDoorCheck_' + instanceId).onchange = function() { pageEl.querySelector('#smellDoorArea_' + instanceId).style.display = this.checked ? 'block' : 'none'; };
+            function renderIndoorRecords() {
+                const c = pageEl.querySelector('#smellIndoorRecords_' + instanceId);
+                c.innerHTML = indoorRecords.map((r, i) => `<div class="dynamic-option-row">
+                    <select class="indoorInst"><option>XP-3110</option><option>XP-3310</option><option>DT100</option><option>XP-3140</option><option>四合一气体检测仪</option><option>激光甲烷遥测仪</option><option>其他</option></select>
+                    <input type="text" placeholder="房间号" class="indoorRoom" value="${r.room||''}">
+                    <input type="text" placeholder="漏气位置" class="indoorPos" value="${r.pos||''}">
+                    <input type="text" placeholder="浓度值" class="indoorConc" value="${r.conc||''}">
+                    <button class="small secondary delIndoor">删除</button>
+                </div>`).join('');
+                c.querySelectorAll('.indoorInst').forEach((s, i) => s.onchange = () => indoorRecords[i].inst = s.value);
+                c.querySelectorAll('.indoorRoom').forEach((inp, i) => inp.oninput = () => indoorRecords[i].room = inp.value);
+                c.querySelectorAll('.indoorPos').forEach((inp, i) => inp.oninput = () => indoorRecords[i].pos = inp.value);
+                c.querySelectorAll('.indoorConc').forEach((inp, i) => inp.oninput = () => indoorRecords[i].conc = inp.value);
+                c.querySelectorAll('.delIndoor').forEach((btn, i) => btn.onclick = () => { indoorRecords.splice(i, 1); renderIndoorRecords(); });
+            }
+            pageEl.querySelector('.addSmellIndoorRecordBtn').onclick = () => { if (indoorRecords.length < 5) { indoorRecords.push({ inst: 'XP-3110', room: '', pos: '', conc: '' }); renderIndoorRecords(); } };
+            renderIndoorRecords();
+            function renderDoorRecords() {
+                const c = pageEl.querySelector('#smellDoorRecords_' + instanceId);
+                c.innerHTML = doorRecords.map((r, i) => `<div class="dynamic-option-row">
+                    <select class="doorInst"><option>XP-3110</option><option>XP-3310</option><option>DT100</option><option>XP-3140</option><option>四合一气体检测仪</option><option>激光甲烷遥测仪</option><option>其他</option></select>
+                    <input type="text" placeholder="房间号" class="doorRoom" value="${r.room||''}">
+                    <input type="text" placeholder="浓度值" class="doorConc" value="${r.conc||''}">
+                    <button class="small secondary delDoor">删除</button>
+                </div>`).join('');
+                c.querySelectorAll('.doorInst').forEach((s, i) => s.onchange = () => doorRecords[i].inst = s.value);
+                c.querySelectorAll('.doorRoom').forEach((inp, i) => inp.oninput = () => doorRecords[i].room = inp.value);
+                c.querySelectorAll('.doorConc').forEach((inp, i) => inp.oninput = () => doorRecords[i].conc = inp.value);
+                c.querySelectorAll('.delDoor').forEach((btn, i) => btn.onclick = () => { doorRecords.splice(i, 1); renderDoorRecords(); });
+            }
+            pageEl.querySelector('.addSmellDoorRecordBtn').onclick = () => { if (doorRecords.length < 5) { doorRecords.push({ inst: '激光甲烷遥测仪', room: '', conc: '' }); renderDoorRecords(); } };
+            renderDoorRecords();
+            pageEl.querySelector('.genSmellSourceBtn').onclick = () => {
+                let parts = [];
+                const valid = staffs.filter(s => s.trim());
+                if (valid.length) parts.push(valid.join('、') + '进行气味来源检测');
+                if (pageEl.querySelector('#smellIndoorCheck_' + instanceId).checked) {
+                    const batch = pageEl.querySelector('#smellIndoorBatch_' + instanceId).value.trim();
+                    if (batch) parts.push(`对${batch}进行安全检查，检测合格，无漏气`);
+                    indoorRecords.forEach(r => { if (r.room) { let inst = r.inst || 'XP-3110'; parts.push(`使用${inst}，对${r.room}进行安全检查，${r.pos||'灶前软管连接处'}有燃气浓度，浓度值为${r.conc||'20 %LEL'}`); } });
+                }
+                if (pageEl.querySelector('#smellDoorCheck_' + instanceId).checked) {
+                    const batch = pageEl.querySelector('#smellDoorBatch_' + instanceId).value.trim();
+                    if (batch) parts.push(`对${batch}进行门缝检测，检测合格`);
+                    doorRecords.forEach(r => { if (r.room) { let inst = r.inst || '激光甲烷遥测仪'; parts.push(`使用${inst}，对${r.room}进行门缝检测，有燃气浓度，浓度值为${r.conc||'1000 ppm'}`); } });
+                }
+                if (parts.length) { const final = generateFinalReply(type, parts.join('。') + '。', finalPage); if (final) showPreview(final, instanceId); }
+                else alert('请填写检测信息');
+            };
+            pageEl.querySelector('.clearSmellSourceBtn').onclick = () => { staffs = []; indoorRecords = []; doorRecords = []; renderStaff(); hidePreview(instanceId); };
+        }
+    }
+
+    function initScenePage() {
+        const grid = document.getElementById('sceneGrid');
+        scenes.forEach(scene => {
+            const btn = document.createElement('div');
+            btn.className = `scene-btn ${scene===currentScene?'selected':''}`;
+            btn.innerText = scene;
+            btn.onclick = () => { grid.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); currentScene = scene; };
+            grid.appendChild(btn);
+        });
+        document.getElementById('confirmSceneBtn').onclick = () => {
+            document.getElementById('scenePage').style.display = 'none';
+            flowPages = []; pageCounter = 0;
+            if (currentScene === '多户无气（误关分段、切断阀切断）') {
+                addPage(PAGE_TYPES.COMMAND); addPage(PAGE_TYPES.CONTACT); addPage(PAGE_TYPES.SITE_CHECK);
+                addPage(PAGE_TYPES.MULTI_REASON); addPage(PAGE_TYPES.RESTORE); addPage(PAGE_TYPES.FINAL_REPORT);
+            } else if (currentScene === '装修砸坏管线') {
+                addPage(PAGE_TYPES.COMMAND); addPage(PAGE_TYPES.CONTACT); addPage(PAGE_TYPES.DECO_SITE_CHECK);
+                addPage(PAGE_TYPES.REPAIR); addPage(PAGE_TYPES.DECO_DISPOSE); addPage(PAGE_TYPES.RESTORE); addPage(PAGE_TYPES.DECO_FINAL);
+            } else if (currentScene === '户内着火/爆炸') {
+                addPage(PAGE_TYPES.COMMAND); addPage(PAGE_TYPES.FIRE_CONTACT); addPage(PAGE_TYPES.FIRE_SITE_CHECK);
+                addPage(PAGE_TYPES.REPAIR); addPage(PAGE_TYPES.FIRE_DISPOSE); addPage(PAGE_TYPES.FIRE_FINAL);
+            } else if (currentScene === '楼道内有燃气味') {
+                addPage(PAGE_TYPES.COMMAND); addPage(PAGE_TYPES.CONTACT); addPage(PAGE_TYPES.SITE_CHECK);
+                addPage(PAGE_TYPES.SMELL_SOURCE_DETECT); addPage(PAGE_TYPES.REPAIR); addPage(PAGE_TYPES.PRESSURE);
+            } else if (currentScene === '单户无气') {
+                addPage(PAGE_TYPES.COMMAND); addPage(PAGE_TYPES.CONTACT); addPage(PAGE_TYPES.SITE_CHECK);
+                addPage(PAGE_TYPES.REPAIR); addPage(PAGE_TYPES.PRESSURE);
+            } else {
+                addPage(PAGE_TYPES.COMMAND); addPage(PAGE_TYPES.CONTACT); addPage(PAGE_TYPES.SITE_CHECK);
+                addPage(PAGE_TYPES.REPAIR); addPage(PAGE_TYPES.PRESSURE);
+            }
+        };
+    }
+    initScenePage();
+})();
+</script>
+</body>
+</html>
